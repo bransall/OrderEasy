@@ -1,0 +1,85 @@
+package com.example.ordereasy.util;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+import org.junit.Test;
+
+import java.util.Calendar;
+import java.util.Date;
+
+public class FormatoTest {
+
+    private static final long MINUTO = 60_000L;
+
+    private static Date fecha(int anio, int mes, int dia, int hora, int minuto) {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(anio, mes - 1, dia, hora, minuto, 0);
+        return c.getTime();
+    }
+
+    @Test
+    public void precioEnDolares() {
+        assertEquals("$6.25", Formato.precio(625));
+        assertEquals("$0.50", Formato.precio(50));
+        assertEquals("$142.50", Formato.precio(14250));
+    }
+
+    @Test
+    public void parsearPrecioValido() {
+        assertEquals(Long.valueOf(625), Formato.parsearPrecio("$6.25"));
+        assertEquals(Long.valueOf(625), Formato.parsearPrecio("6,25"));
+        assertEquals(Long.valueOf(600), Formato.parsearPrecio(" 6 "));
+        assertEquals(Long.valueOf(650), Formato.parsearPrecio("6.5"));
+        assertEquals(Long.valueOf(625), Formato.parsearPrecio("6.250"));
+    }
+
+    @Test
+    public void parsearPrecioInvalido() {
+        assertNull(Formato.parsearPrecio(null));
+        assertNull(Formato.parsearPrecio(""));
+        assertNull(Formato.parsearPrecio("abc"));
+        assertNull(Formato.parsearPrecio("0"));
+        assertNull(Formato.parsearPrecio("-3"));
+        assertNull(Formato.parsearPrecio("6.255"));
+    }
+
+    @Test
+    public void numeroDeOrden() {
+        assertEquals("#128", Formato.numeroOrden(128));
+    }
+
+    @Test
+    public void horaEnFormatoDoceHoras() {
+        assertEquals("12:40 pm", Formato.hora(fecha(2026, 10, 26, 12, 40)));
+        assertEquals("11:05 am", Formato.hora(fecha(2026, 10, 26, 11, 5)));
+        assertEquals("12:00 am", Formato.hora(fecha(2026, 10, 26, 0, 0)));
+        assertEquals("7:40 pm", Formato.hora(fecha(2026, 10, 26, 19, 40)));
+    }
+
+    @Test
+    public void fechaDelHistorial() {
+        long ahora = fecha(2026, 10, 26, 15, 0).getTime();
+        assertEquals("Hoy, 11:20 am", Formato.fechaHistorial(fecha(2026, 10, 26, 11, 20), ahora));
+        assertEquals("Ayer, 7:40 pm", Formato.fechaHistorial(fecha(2026, 10, 25, 19, 40), ahora));
+        assertEquals("12/10, 7:40 pm", Formato.fechaHistorial(fecha(2026, 10, 12, 19, 40), ahora));
+    }
+
+    @Test
+    public void tiempoTranscurrido() {
+        Date lista = new Date(1_000_000L);
+        assertEquals("hace un momento", Formato.haceMinutos(lista, 1_000_000L + 30_000L));
+        assertEquals("hace 3 min", Formato.haceMinutos(lista, 1_000_000L + 3 * MINUTO + 10_000L));
+    }
+
+    @Test
+    public void tiempoRestanteDeCocina() {
+        Date inicio = new Date(1_000_000L);
+        assertEquals(10, Formato.minutosRestantes(inicio, 15, 1_000_000L + 5 * MINUTO));
+        assertEquals(1, Formato.minutosRestantes(inicio, 15, 1_000_000L + 14 * MINUTO + 30_000L));
+        assertEquals(0, Formato.minutosRestantes(inicio, 15, 1_000_000L + 20 * MINUTO));
+        assertEquals("Listo en ~10 min", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 5 * MINUTO));
+        assertEquals("Por terminar", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 20 * MINUTO));
+    }
+}

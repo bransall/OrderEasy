@@ -1,0 +1,131 @@
+package com.example.ordereasy.util;
+
+import java.math.BigDecimal;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/** Formatos de texto que usan las pantallas: precios, horas y tiempos transcurridos. */
+public final class Formato {
+
+    private Formato() {
+    }
+
+    // ---------- Dinero ----------
+
+    /** 625 → "$6.25" */
+    public static String precio(long centavos) {
+        String signo = centavos < 0 ? "-" : "";
+        long abs = Math.abs(centavos);
+        return String.format(Locale.US, "%s$%d.%02d", signo, abs / 100, abs % 100);
+    }
+
+    /**
+     * Convierte lo que escribe el admin en centavos: "$6.25", "6.25", "6,25" o "6" → 625 / 600.
+     * Devuelve null si el texto no es un precio válido (vacío, negativo, cero o más de 2 decimales).
+     */
+    public static Long parsearPrecio(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String limpio = texto.trim().replace("$", "").replace(" ", "").replace(',', '.');
+        if (limpio.isEmpty()) {
+            return null;
+        }
+        try {
+            BigDecimal valor = new BigDecimal(limpio);
+            if (valor.signum() <= 0 || valor.stripTrailingZeros().scale() > 2) {
+                return null;
+            }
+            return valor.movePointRight(2).longValueExact();
+        } catch (NumberFormatException | ArithmeticException e) {
+            return null;
+        }
+    }
+
+    // ---------- Órdenes ----------
+
+    /** 128 → "#128" */
+    public static String numeroOrden(long numero) {
+        return "#" + numero;
+    }
+
+    // ---------- Horas y tiempos ----------
+
+    /** "12:40 pm" */
+    public static String hora(Date fecha) {
+        if (fecha == null) {
+            return "";
+        }
+        Calendar c = Calendar.getInstance();
+        c.setTime(fecha);
+        int h = c.get(Calendar.HOUR);
+        if (h == 0) {
+            h = 12;
+        }
+        String ampm = c.get(Calendar.AM_PM) == Calendar.AM ? "am" : "pm";
+        return String.format(Locale.US, "%d:%02d %s", h, c.get(Calendar.MINUTE), ampm);
+    }
+
+    /** "Hoy, 11:20 am", "Ayer, 7:40 pm" o "12/10, 7:40 pm" (historial del admin). */
+    public static String fechaHistorial(Date fecha, long ahoraMillis) {
+        if (fecha == null) {
+            return "";
+        }
+        Calendar f = Calendar.getInstance();
+        f.setTime(fecha);
+        Calendar hoy = Calendar.getInstance();
+        hoy.setTimeInMillis(ahoraMillis);
+        Calendar ayer = (Calendar) hoy.clone();
+        ayer.add(Calendar.DAY_OF_YEAR, -1);
+
+        String dia;
+        if (mismoDia(f, hoy)) {
+            dia = "Hoy";
+        } else if (mismoDia(f, ayer)) {
+            dia = "Ayer";
+        } else {
+            dia = String.format(Locale.US, "%d/%d", f.get(Calendar.DAY_OF_MONTH), f.get(Calendar.MONTH) + 1);
+        }
+        return dia + ", " + hora(fecha);
+    }
+
+    /** Minutos completos desde {@code desde} hasta ahora. Nunca negativo. */
+    public static long minutosTranscurridos(Date desde, long ahoraMillis) {
+        if (desde == null) {
+            return 0;
+        }
+        return Math.max(0, (ahoraMillis - desde.getTime()) / 60_000L);
+    }
+
+    /** "hace 3 min" o "hace un momento" (pantalla del mesero). */
+    public static String haceMinutos(Date desde, long ahoraMillis) {
+        long min = minutosTranscurridos(desde, ahoraMillis);
+        return min < 1 ? "hace un momento" : "hace " + min + " min";
+    }
+
+    /**
+     * Minutos que faltan para que la orden esté lista, según la hora de inicio y el estimado.
+     * Puede ser 0 o negativo si ya se pasó del tiempo.
+     */
+    public static long minutosRestantes(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
+        if (inicioPreparacion == null) {
+            return minutosEstimados;
+        }
+        long finMillis = inicioPreparacion.getTime() + minutosEstimados * 60_000L;
+        long restanteMillis = finMillis - ahoraMillis;
+        // Redondea hacia arriba: con 30 segundos restantes se muestra "~1 min".
+        return restanteMillis <= 0 ? 0 : (restanteMillis + 59_999L) / 60_000L;
+    }
+
+    /** "Listo en ~10 min" o "Por terminar" (tarjetas de cocina). */
+    public static String textoTiempoRestante(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
+        long restantes = minutosRestantes(inicioPreparacion, minutosEstimados, ahoraMillis);
+        return restantes <= 0 ? "Por terminar" : "Listo en ~" + restantes + " min";
+    }
+
+    private static boolean mismoDia(Calendar a, Calendar b) {
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
+                && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+    }
+}

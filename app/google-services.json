@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745305951148",
+    "project_id": "ordereasy-25224",
+    "storage_bucket": "ordereasy-25224.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745305951148:android:8f547081199f22301e8809",
+        "android_client_info": {
+          "package_name": "com.example.ordereasy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCH5JLSFHVqByg1k2aCBwxcHrmxZQZ_rlA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
