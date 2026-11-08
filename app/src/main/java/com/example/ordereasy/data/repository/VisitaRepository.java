@@ -110,14 +110,17 @@ public class VisitaRepository {
     }
 
     /**
-     * Transacción de TerminarVisita. En una sola operación:
-     * 1. Relee la visita y cada una de sus órdenes.
+     * Transacción para terminar una visita: la usan el cliente ("Terminar visita") y el admin
+     * ("Liberar mesa"). En una sola operación:
+     * 1. Relee la visita, su mesa y cada una de sus órdenes.
      * 2. Aplica {@link ReglasVisita#estadoAlTerminar}: si alguna orden está COCINANDO o LISTA, no termina.
      * 3. Cancela las órdenes RECIBIDAS, cierra la visita y libera la mesa.
      *
-     * @param ordenIds IDs de las órdenes de la visita (Firestore no permite consultas dentro de una
-     *                 transacción; si llegó un pedido nuevo mientras tanto, se pide reintentar)
-     * @return el estado final de la visita (CERRADA o CANCELADA). Si ya estaba terminada, su estado.
+     * @param clienteUid uid del cliente dueño de la visita, o null si lo hace el admin
+     * @param ordenIds   IDs de las órdenes de la visita (Firestore no permite consultas dentro de una
+     *                   transacción; si llegó un pedido nuevo mientras tanto, se pide reintentar)
+     * @return el estado final de la visita (CERRADA o CANCELADA). Si ya estaba terminada, su estado
+     *         (y si la mesa seguía apuntando a ella, la libera).
      */
     public void terminar(String visitaId, String clienteUid, List<String> ordenIds,
                          ResultadoCallback<EstadoVisita> callback) {
@@ -129,18 +132,24 @@ public class VisitaRepository {
                 throw new ErrorNegocioException(ErrorApp.VISITA_NO_ACTIVA);
             }
             Visita visita = visitaDoc.toObject(Visita.class);
-            if (!clienteUid.equals(visita.getClienteUid())) {
+            if (clienteUid != null && !clienteUid.equals(visita.getClienteUid())) {
                 throw new ErrorNegocioException(ErrorApp.SIN_PERMISO);
             }
+
+            DocumentReference mesaRef = mesaRemote.mesa(visita.getMesaNumero());
+            DocumentSnapshot mesaDoc = t.get(mesaRef);
+            Mesa mesa = mesaDoc.exists() ? mesaDoc.toObject(Mesa.class) : null;
+            boolean mesaEsDeEstaVisita = mesa != null && visitaId.equals(mesa.getVisitaActivaId());
+
             if (visita.getEstado() != EstadoVisita.ACTIVA) {
+                if (mesaEsDeEstaVisita) {
+                    t.update(mesaRef, mesaLibre());
+                }
                 return visita.getEstado();
             }
             if (visita.getCantidadOrdenes() != ordenIds.size()) {
                 throw new ErrorNegocioException(ErrorApp.DATOS_DESACTUALIZADOS);
             }
-
-            DocumentReference mesaRef = mesaRemote.mesa(visita.getMesaNumero());
-            DocumentSnapshot mesaDoc = t.get(mesaRef);
 
             List<EstadoOrden> estados = new ArrayList<>();
             List<DocumentReference> recibidas = new ArrayList<>();
@@ -168,11 +177,33 @@ public class VisitaRepository {
             visitaTerminada.put("horaSalida", FieldValue.serverTimestamp());
             t.update(visitaRef, visitaTerminada);
 
-            Mesa mesa = mesaDoc.exists() ? mesaDoc.toObject(Mesa.class) : null;
-            if (mesa != null && visitaId.equals(mesa.getVisitaActivaId())) {
+            if (mesaEsDeEstaVisita) {
                 t.update(mesaRef, mesaLibre());
             }
             return estadoFinal;
+        });
+        Tareas.entregar(tarea, callback);
+    }
+
+    /**
+     * Libera una mesa cuya visita ya no existe (caso raro: datos borrados a mano en la consola).
+     * Solo la libera si sigue apuntando a la visita indicada, para no pisar una ocupación nueva.
+     */
+    public void liberarMesaSinVisita(int numeroMesa, String visitaIdEsperado, ResultadoCallback<Void> callback) {
+        DocumentReference mesaRef = mesaRemote.mesa(numeroMesa);
+        Task<Void> tarea = remote.db().runTransaction(t -> {
+            DocumentSnapshot mesaDoc = t.get(mesaRef);
+            Mesa mesa = mesaDoc.exists() ? mesaDoc.toObject(Mesa.class) : null;
+            if (mesa == null) {
+                throw new ErrorNegocioException(ErrorApp.MESA_INEXISTENTE);
+            }
+            String actual = mesa.getVisitaActivaId();
+            boolean sinCambios = actual == null ? visitaIdEsperado == null : actual.equals(visitaIdEsperado);
+            if (!sinCambios) {
+                throw new ErrorNegocioException(ErrorApp.DATOS_DESACTUALIZADOS);
+            }
+            t.update(mesaRef, mesaLibre());
+            return null;
         });
         Tareas.entregar(tarea, callback);
     }

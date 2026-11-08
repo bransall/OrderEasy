@@ -26,6 +26,13 @@ public final class Constantes {
     /** Una visita sin pedidos se considera abandonada después de estos minutos. */
     public static final int MINUTOS_VISITA_ABANDONADA = 15;
 
+    /** Cloudinary: cuenta y "upload preset" sin firma para subir las fotos de los productos. */
+    public static final String CLOUDINARY_CUENTA = "itr47zfh";
+    public static final String CLOUDINARY_PRESET = "ordereasy";
+    /** Lado mayor de la foto antes de subirla (px) y calidad JPEG: fotos livianas para el menú. */
+    public static final int FOTO_LADO_MAXIMO = 1024;
+    public static final int FOTO_CALIDAD_JPEG = 80;
+
     /** Longitud del código secreto de cada mesa. */
     public static final int LONGITUD_CODIGO_MESA = 5;
 
@@ -34,4 +41,7 @@ public final class Constantes {
     public static final int MIN_MINUTOS_ESTIMADOS = 1;
     public static final int MAX_MINUTOS_ESTIMADOS = 180;
     public static final int MIN_LONGITUD_PASSWORD = 6;
+    public static final int MAX_NUMERO_MESA = 999;
+    public static final int MAX_LONGITUD_NOMBRE = 60;
+    public static final int MAX_LONGITUD_DESCRIPCION = 300;
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 
 import com.example.ordereasy.data.enums.EstadoOrden;
 import com.example.ordereasy.data.enums.EstadoVisita;
+import com.example.ordereasy.data.enums.Rol;
 import com.example.ordereasy.data.model.ItemOrden;
 import com.example.ordereasy.data.model.Mesa;
 import com.example.ordereasy.data.model.Orden;
@@ -16,6 +17,7 @@ import com.example.ordereasy.data.remote.MesaRemote;
 import com.example.ordereasy.data.remote.OrdenRemote;
 import com.example.ordereasy.data.remote.VisitaRemote;
 import com.example.ordereasy.domain.reglas.LineaPedido;
+import com.example.ordereasy.domain.reglas.ReglasOrden;
 import com.example.ordereasy.domain.reglas.ReglasPedido;
 import com.example.ordereasy.util.Constantes;
 import com.example.ordereasy.util.ErrorApp;
@@ -37,7 +39,7 @@ import java.util.Map;
 
 /**
  * Órdenes: lecturas en tiempo real para cliente, cocina y mesero, e historial y totales para el admin.
- * Crear la orden (fase 3) es una transacción; cambiar su estado se agrega en la fase 4.
+ * Crear la orden y cambiar su estado son transacciones, para que dos teléfonos no la pisen a la vez.
  */
 public class OrdenRepository {
 
@@ -124,6 +126,75 @@ public class OrdenRepository {
         Tareas.entregar(tarea, callback);
     }
 
+    /**
+     * Transacción para que el personal avance una orden (cocina: COCINANDO y LISTA; mesero: ENTREGADA).
+     * Relee la orden y aplica {@link ReglasOrden#validarCambio}: si otro empleado ya la avanzó, se rechaza.
+     * Guarda la hora del servidor de cada paso y quién lo hizo.
+     *
+     * @param modulo  módulo desde el que se hace el cambio
+     * @param uid     empleado que hace el cambio
+     * @param minutos minutos estimados (solo para COCINANDO; null en los demás)
+     */
+    public void cambiarEstado(String ordenId, EstadoOrden nuevo, Rol modulo, String uid, Integer minutos,
+                              ResultadoCallback<Orden> callback) {
+        DocumentReference ordenRef = remote.orden(ordenId);
+
+        Task<Orden> tarea = remote.db().runTransaction(t -> {
+            DocumentSnapshot doc = t.get(ordenRef);
+            Orden orden = doc.exists() ? doc.toObject(Orden.class) : null;
+            if (orden == null) {
+                throw new ErrorNegocioException(ErrorApp.ORDEN_INEXISTENTE);
+            }
+            ReglasOrden.validarCambio(orden.getEstado(), nuevo, modulo, minutos);
+
+            Map<String, Object> cambios = new HashMap<>();
+            cambios.put("estado", nuevo.name());
+            switch (nuevo) {
+                case COCINANDO:
+                    cambios.put("minutosEstimados", minutos);
+                    cambios.put("horaInicioPreparacion", FieldValue.serverTimestamp());
+                    cambios.put("cocineroUid", uid);
+                    orden.setMinutosEstimados(minutos);
+                    break;
+                case LISTA:
+                    cambios.put("horaLista", FieldValue.serverTimestamp());
+                    if (orden.getCocineroUid() == null) {
+                        cambios.put("cocineroUid", uid);
+                    }
+                    break;
+                case ENTREGADA:
+                    cambios.put("horaEntrega", FieldValue.serverTimestamp());
+                    cambios.put("meseroUid", uid);
+                    break;
+                default:
+                    break;
+            }
+            t.update(ordenRef, cambios);
+
+            orden.setEstado(nuevo);
+            return orden;
+        });
+        Tareas.entregar(tarea, callback);
+    }
+
+    /** Transacción para corregir los minutos estimados de una orden que está COCINANDO. */
+    public void actualizarMinutos(String ordenId, Rol modulo, int minutos, ResultadoCallback<Orden> callback) {
+        DocumentReference ordenRef = remote.orden(ordenId);
+
+        Task<Orden> tarea = remote.db().runTransaction(t -> {
+            DocumentSnapshot doc = t.get(ordenRef);
+            Orden orden = doc.exists() ? doc.toObject(Orden.class) : null;
+            if (orden == null) {
+                throw new ErrorNegocioException(ErrorApp.ORDEN_INEXISTENTE);
+            }
+            ReglasOrden.validarActualizacionMinutos(orden.getEstado(), modulo, minutos);
+            t.update(ordenRef, "minutosEstimados", minutos);
+            orden.setMinutosEstimados(minutos);
+            return orden;
+        });
+        Tareas.entregar(tarea, callback);
+    }
+
     /** IDs de las órdenes de una visita (los necesita TerminarVisita). */
     public void obtenerIdsDeVisita(String visitaId, String clienteUid, ResultadoCallback<List<String>> callback) {
         Tareas.entregar(remote.obtener(remote.deVisita(visitaId, clienteUid)), consulta -> {
@@ -165,8 +236,9 @@ public class OrdenRepository {
      */
     public void obtenerHistorial(Date desde, PaginaOrdenes anterior, ResultadoCallback<PaginaOrdenes> callback) {
         DocumentSnapshot despuesDe = anterior == null ? null : anterior.getUltimo();
-        Tareas.entregar(remote.obtener(remote.historial(desde, TAMANO_PAGINA_HISTORIAL, despuesDe)),
-                OrdenRepository::aPagina, callback);
+        Date inicio = anterior == null ? desde : anterior.getDesde();
+        Tareas.entregar(remote.obtener(remote.historial(inicio, TAMANO_PAGINA_HISTORIAL, despuesDe)),
+                consulta -> aPagina(consulta, inicio), callback);
     }
 
     /** Cantidad de órdenes creadas desde una fecha ("Órdenes hoy"). */
@@ -183,10 +255,41 @@ public class OrdenRepository {
         }, callback);
     }
 
-    private static PaginaOrdenes aPagina(QuerySnapshot consulta) {
+    /** IDs de las órdenes de una visita, consultadas por el admin (para liberar una mesa). */
+    public void obtenerIdsDeVisitaComoAdmin(String visitaId, ResultadoCallback<List<String>> callback) {
+        Tareas.entregar(remote.obtener(remote.deVisitaComoAdmin(visitaId)), consulta -> {
+            List<String> ids = new ArrayList<>();
+            for (DocumentSnapshot doc : consulta.getDocuments()) {
+                ids.add(doc.getId());
+            }
+            return ids;
+        }, callback);
+    }
+
+    /** Si el producto está en alguna orden que todavía no termina (para no borrarlo). */
+    public void productoTieneOrdenesEnCurso(String productoId, ResultadoCallback<Boolean> callback) {
+        Tareas.entregar(remote.obtener(remote.enCurso()),
+                consulta -> contieneProducto(consulta.toObjects(Orden.class), productoId), callback);
+    }
+
+    static boolean contieneProducto(List<Orden> ordenes, String productoId) {
+        for (Orden orden : ordenes) {
+            if (orden.getItems() == null) {
+                continue;
+            }
+            for (ItemOrden item : orden.getItems()) {
+                if (productoId.equals(item.getProductoId())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static PaginaOrdenes aPagina(QuerySnapshot consulta, Date desde) {
         List<DocumentSnapshot> docs = consulta.getDocuments();
         DocumentSnapshot ultimo = docs.isEmpty() ? null : docs.get(docs.size() - 1);
         boolean hayMas = docs.size() == TAMANO_PAGINA_HISTORIAL;
-        return new PaginaOrdenes(consulta.toObjects(Orden.class), ultimo, hayMas);
+        return new PaginaOrdenes(consulta.toObjects(Orden.class), ultimo, hayMas, desde);
     }
 }

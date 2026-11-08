@@ -11,6 +11,7 @@ firebaseBom = "35.1.0"
 googleServices = "4.5.0"
 room = "2.8.5"
 lifecycle = "2.11.0"
+zxing = "3.5.3"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -30,6 +31,8 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 # Lifecycle (ViewModel y LiveData para MVVM)
 lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
 lifecycle-livedata = { group = "androidx.lifecycle", name = "lifecycle-livedata", version.ref = "lifecycle" }
+# ZXing (generar los códigos QR de las mesas)
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -59,6 +59,11 @@ public class OrdenRemote {
                 .whereEqualTo("clienteUid", clienteUid);
     }
 
+    /** Órdenes de una visita sin filtrar por cliente (solo el admin tiene permiso para esta consulta). */
+    public Query deVisitaComoAdmin(String visitaId) {
+        return ordenes.whereEqualTo("visitaId", visitaId);
+    }
+
     /** Órdenes RECIBIDAS y COCINANDO (pantalla de cocina). */
     public Query pendientesDeCocina() {
         return ordenes.whereIn("estado",

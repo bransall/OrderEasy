@@ -50,6 +50,16 @@ public final class Formato {
         return "#" + numero;
     }
 
+    /** "1 pedido pendiente" / "4 pedidos pendientes" (Órdenes activas de cocina). */
+    public static String pedidosPendientes(int cantidad) {
+        return cantidad == 1 ? "1 pedido pendiente" : cantidad + " pedidos pendientes";
+    }
+
+    /** "1 pedido por entregar" / "2 pedidos por entregar" (Órdenes listas del mesero). */
+    public static String pedidosPorEntregar(int cantidad) {
+        return cantidad == 1 ? "1 pedido por entregar" : cantidad + " pedidos por entregar";
+    }
+
     // ---------- Horas y tiempos ----------
 
     /** "12:40 pm" */

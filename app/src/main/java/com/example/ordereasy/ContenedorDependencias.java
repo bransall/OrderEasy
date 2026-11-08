@@ -1,27 +1,48 @@
 package com.example.ordereasy;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 
 import com.example.ordereasy.data.local.AppDatabase;
 import com.example.ordereasy.data.remote.AuthRemote;
+import com.example.ordereasy.data.remote.CloudinaryRemote;
 import com.example.ordereasy.data.remote.MenuRemote;
 import com.example.ordereasy.data.remote.MesaRemote;
 import com.example.ordereasy.data.remote.OrdenRemote;
 import com.example.ordereasy.data.remote.UsuarioRemote;
 import com.example.ordereasy.data.remote.VisitaRemote;
 import com.example.ordereasy.data.repository.AuthRepository;
+import com.example.ordereasy.data.repository.CargaInicialRepository;
 import com.example.ordereasy.data.repository.CarritoRepository;
+import com.example.ordereasy.data.repository.ImagenRepository;
 import com.example.ordereasy.data.repository.MenuRepository;
 import com.example.ordereasy.data.repository.MesaRepository;
 import com.example.ordereasy.data.repository.OrdenRepository;
 import com.example.ordereasy.data.repository.UsuarioRepository;
 import com.example.ordereasy.data.repository.VisitaRepository;
+import com.example.ordereasy.domain.usecase.admin.CargarDatosIniciales;
+import com.example.ordereasy.domain.usecase.admin.GestionarMesas;
+import com.example.ordereasy.domain.usecase.admin.GestionarProductos;
+import com.example.ordereasy.domain.usecase.admin.GestionarUsuarios;
+import com.example.ordereasy.domain.usecase.admin.ObtenerHistorial;
+import com.example.ordereasy.domain.usecase.admin.ObtenerResumenDelDia;
 import com.example.ordereasy.domain.usecase.cliente.ConfirmarPedido;
 import com.example.ordereasy.domain.usecase.cliente.ConsultarMesa;
 import com.example.ordereasy.domain.usecase.cliente.ObtenerMenu;
 import com.example.ordereasy.domain.usecase.cliente.RegistrarLlegada;
 import com.example.ordereasy.domain.usecase.cliente.SeguirOrdenes;
 import com.example.ordereasy.domain.usecase.cliente.TerminarVisita;
+import com.example.ordereasy.domain.usecase.cocina.ActualizarTiempoEstimado;
+import com.example.ordereasy.domain.usecase.cocina.IniciarPreparacion;
+import com.example.ordereasy.domain.usecase.cocina.MarcarLista;
+import com.example.ordereasy.domain.usecase.cocina.ObtenerOrdenesActivas;
+import com.example.ordereasy.domain.usecase.mesero.MarcarEntregada;
+import com.example.ordereasy.domain.usecase.mesero.ObtenerOrdenesListas;
+import com.example.ordereasy.domain.usecase.personal.CerrarSesion;
+import com.example.ordereasy.domain.usecase.personal.IniciarSesion;
+import com.example.ordereasy.domain.usecase.personal.RestaurarSesion;
+import com.example.ordereasy.domain.usecase.personal.SesionDePersonal;
+import com.example.ordereasy.domain.usecase.personal.VerOrden;
 import com.example.ordereasy.session.SesionCliente;
 import com.example.ordereasy.session.SesionPersonal;
 import com.example.ordereasy.util.Ejecutores;
@@ -52,6 +73,26 @@ public class ContenedorDependencias {
     private final SeguirOrdenes seguirOrdenes;
     private final TerminarVisita terminarVisita;
 
+    // Casos de uso del personal
+    private final IniciarSesion iniciarSesion;
+    private final RestaurarSesion restaurarSesion;
+    private final CerrarSesion cerrarSesion;
+    private final VerOrden verOrden;
+    private final ObtenerOrdenesActivas obtenerOrdenesActivas;
+    private final IniciarPreparacion iniciarPreparacion;
+    private final ActualizarTiempoEstimado actualizarTiempoEstimado;
+    private final MarcarLista marcarLista;
+    private final ObtenerOrdenesListas obtenerOrdenesListas;
+    private final MarcarEntregada marcarEntregada;
+
+    // Casos de uso de administración
+    private final ObtenerResumenDelDia obtenerResumenDelDia;
+    private final GestionarProductos gestionarProductos;
+    private final GestionarMesas gestionarMesas;
+    private final GestionarUsuarios gestionarUsuarios;
+    private final ObtenerHistorial obtenerHistorial;
+    private final CargarDatosIniciales cargarDatosIniciales;
+
     public ContenedorDependencias(Context context) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         FirebaseAuth auth = FirebaseAuth.getInstance();
@@ -80,6 +121,31 @@ public class ContenedorDependencias {
                 carritoRepository);
         terminarVisita = new TerminarVisita(authRepository, ordenRepository, visitaRepository, sesionCliente,
                 carritoRepository);
+
+        SesionDePersonal sesionDePersonal = new SesionDePersonal(authRepository, sesionPersonal);
+        iniciarSesion = new IniciarSesion(authRepository, usuarioRepository, sesionPersonal);
+        restaurarSesion = new RestaurarSesion(authRepository, usuarioRepository, sesionPersonal);
+        cerrarSesion = new CerrarSesion(authRepository, sesionPersonal);
+        verOrden = new VerOrden(ordenRepository);
+        obtenerOrdenesActivas = new ObtenerOrdenesActivas(ordenRepository);
+        iniciarPreparacion = new IniciarPreparacion(ordenRepository, sesionDePersonal);
+        actualizarTiempoEstimado = new ActualizarTiempoEstimado(ordenRepository, sesionDePersonal);
+        marcarLista = new MarcarLista(ordenRepository, sesionDePersonal);
+        obtenerOrdenesListas = new ObtenerOrdenesListas(ordenRepository);
+        marcarEntregada = new MarcarEntregada(ordenRepository, sesionDePersonal);
+
+        ImagenRepository imagenRepository = new ImagenRepository(context.getContentResolver(),
+                new CloudinaryRemote(), Ejecutores.red(), Ejecutores.principal());
+        boolean esVersionDeDesarrollo =
+                (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        obtenerResumenDelDia = new ObtenerResumenDelDia(ordenRepository, mesaRepository, sesionPersonal);
+        gestionarProductos = new GestionarProductos(menuRepository, ordenRepository, imagenRepository,
+                sesionDePersonal);
+        gestionarMesas = new GestionarMesas(mesaRepository, visitaRepository, ordenRepository, sesionDePersonal);
+        gestionarUsuarios = new GestionarUsuarios(authRepository, usuarioRepository, sesionDePersonal);
+        obtenerHistorial = new ObtenerHistorial(ordenRepository, sesionDePersonal);
+        cargarDatosIniciales = new CargarDatosIniciales(new CargaInicialRepository(db), sesionDePersonal,
+                esVersionDeDesarrollo);
     }
 
     public AuthRepository getAuthRepository() { return authRepository; }
@@ -98,4 +164,22 @@ public class ContenedorDependencias {
     public ConfirmarPedido getConfirmarPedido() { return confirmarPedido; }
     public SeguirOrdenes getSeguirOrdenes() { return seguirOrdenes; }
     public TerminarVisita getTerminarVisita() { return terminarVisita; }
+
+    public IniciarSesion getIniciarSesion() { return iniciarSesion; }
+    public RestaurarSesion getRestaurarSesion() { return restaurarSesion; }
+    public CerrarSesion getCerrarSesion() { return cerrarSesion; }
+    public VerOrden getVerOrden() { return verOrden; }
+    public ObtenerOrdenesActivas getObtenerOrdenesActivas() { return obtenerOrdenesActivas; }
+    public IniciarPreparacion getIniciarPreparacion() { return iniciarPreparacion; }
+    public ActualizarTiempoEstimado getActualizarTiempoEstimado() { return actualizarTiempoEstimado; }
+    public MarcarLista getMarcarLista() { return marcarLista; }
+    public ObtenerOrdenesListas getObtenerOrdenesListas() { return obtenerOrdenesListas; }
+    public MarcarEntregada getMarcarEntregada() { return marcarEntregada; }
+
+    public ObtenerResumenDelDia getObtenerResumenDelDia() { return obtenerResumenDelDia; }
+    public GestionarProductos getGestionarProductos() { return gestionarProductos; }
+    public GestionarMesas getGestionarMesas() { return gestionarMesas; }
+    public GestionarUsuarios getGestionarUsuarios() { return gestionarUsuarios; }
+    public ObtenerHistorial getObtenerHistorial() { return obtenerHistorial; }
+    public CargarDatosIniciales getCargarDatosIniciales() { return cargarDatosIniciales; }
 }

@@ -16,4 +16,12 @@ public enum Rol {
     public String getEtiqueta() {
         return etiqueta;
     }
+
+    /**
+     * Si un usuario con este rol puede entrar al módulo indicado.
+     * Cada empleado entra solo a su módulo; el admin puede entrar a todos (cocina, mesero y administración).
+     */
+    public boolean puedeOperarComo(Rol modulo) {
+        return modulo != null && (this == modulo || this == ADMIN);
+    }
 }

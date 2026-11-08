@@ -46,6 +46,15 @@ public class FormatoTest {
     }
 
     @Test
+    public void contadoresDeCocinaYMesero() {
+        assertEquals("1 pedido pendiente", Formato.pedidosPendientes(1));
+        assertEquals("4 pedidos pendientes", Formato.pedidosPendientes(4));
+        assertEquals("0 pedidos pendientes", Formato.pedidosPendientes(0));
+        assertEquals("1 pedido por entregar", Formato.pedidosPorEntregar(1));
+        assertEquals("2 pedidos por entregar", Formato.pedidosPorEntregar(2));
+    }
+
+    @Test
     public void numeroDeOrden() {
         assertEquals("#128", Formato.numeroOrden(128));
     }
