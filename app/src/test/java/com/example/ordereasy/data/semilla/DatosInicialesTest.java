@@ -32,10 +32,13 @@ public class DatosInicialesTest {
     }
 
     @Test
-    public void nombresDeProductosSinRepetir() {
+    public void nombresEIdsDeProductosSinRepetir() {
         Set<String> nombres = new HashSet<>();
+        Set<String> ids = new HashSet<>();
         for (DatosIniciales.ProductoSemilla p : DatosIniciales.PRODUCTOS) {
-            assertTrue("Repetido: " + p.nombre, nombres.add(p.nombre));
+            assertTrue("Nombre repetido: " + p.nombre, nombres.add(p.nombre));
+            assertTrue("ID repetido: " + p.id, ids.add(p.id));
+            assertTrue("ID inválido: " + p.id, p.id.matches("^[a-z0-9-]+$"));
         }
     }
 }

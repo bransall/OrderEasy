@@ -1,0 +1,395 @@
+rules_version = '2';
+
+// =============================================================================
+//  OrderEasy — Reglas de seguridad de Cloud Firestore
+//
+//  Se aplican en el servidor: aunque alguien modifique la app, Firestore rechaza
+//  cualquier lectura o escritura que no cumpla estas reglas.
+//
+//  Quién es quién:
+//  - Cliente: sesión anónima de Firebase Auth.
+//  - Personal: sesión con correo (usuario@ordereasy.app) y perfil en usuarios/{uid}
+//    con rol COCINA, MESERO o ADMIN y activo == true. El admin puede operar como
+//    cocina y como mesero.
+//
+//  Límite de Firestore: cada operación puede hacer como máximo 10 lecturas internas
+//  (get/exists/getAfter) y cada transacción o lote 20. Por eso las condiciones baratas
+//  van primero y la lectura del perfil del empleado va al final.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- Ayudas
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function ruta(coleccion, id) {
+      return /databases/$(database)/documents/$(coleccion)/$(id);
+    }
+
+    // Cliente: entra sin registrarse (sesión anónima).
+    function esCliente() {
+      return autenticado() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // Empleado: sesión con correo (no anónima). Todavía no revisa su perfil.
+    function esEmpleado() {
+      return autenticado() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Lee el perfil del empleado una sola vez y revisa que esté activo y tenga uno de los roles.
+    function perfilCon(perfil, roles) {
+      return perfil.activo == true && perfil.rol in roles;
+    }
+
+    function tieneRol(roles) {
+      return esEmpleado() && perfilCon(get(ruta('usuarios', uid())).data, roles);
+    }
+
+    function esPersonal() { return tieneRol(['COCINA', 'MESERO', 'ADMIN']); }
+    function esCocina()   { return tieneRol(['COCINA', 'ADMIN']); }
+    function esMesero()   { return tieneRol(['MESERO', 'ADMIN']); }
+    function esAdmin()    { return tieneRol(['ADMIN']); }
+
+    // La escritura solo modifica los campos indicados.
+    function cambiaSolo(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Una mesa ocupada está abandonada si su visita no hizo pedidos en 15 minutos.
+    function estaAbandonada(mesa) {
+      return mesa.estado == 'OCUPADA'
+          && mesa.tienePedidos == false
+          && mesa.ocupadaDesde != null
+          && request.time >= mesa.ocupadaDesde + duration.value(15, 'm');
+    }
+
+    // ------------------------------------------------------------- usuarios
+    // Perfil del personal. Cada empleado lee el suyo (el login necesita saber su rol y si
+    // está activo, aunque esté desactivado). Solo el admin crea y edita. Nadie borra.
+
+    match /usuarios/{usuarioId} {
+      allow read: if (autenticado() && uid() == usuarioId) || esAdmin();
+      allow create: if esAdmin() && usuarioValido();
+      allow update: if esAdmin() && usuarioValido()
+                    && request.resource.data.usuario == resource.data.usuario
+                    && noSeQuitaElAdmin();
+      allow delete: if false;
+
+      function usuarioValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nombre', 'usuario', 'rol', 'activo'])
+            && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
+            && d.usuario is string && d.usuario.matches('^[a-z0-9._-]{3,30}$')
+            && d.rol in ['COCINA', 'MESERO', 'ADMIN']
+            && d.activo is bool;
+      }
+
+      // El admin no puede quitarse su rol ni desactivarse (la app quedaría sin administrador).
+      function noSeQuitaElAdmin() {
+        return usuarioId != uid()
+            || (request.resource.data.rol == 'ADMIN' && request.resource.data.activo == true);
+      }
+    }
+
+    // ---------------------------------------------------------------- mesas
+    // Cualquiera con sesión ve si una mesa está libre. El cliente solo puede ocupar una
+    // mesa libre o abandonada, marcar que su visita ya pidió y liberar la suya al terminar.
+
+    match /mesas/{mesaId} {
+      allow read: if autenticado();
+      allow create: if esAdmin() && mesaNuevaValida();
+      allow update: if clienteOcupa() || clienteMarcaPedidos() || clienteLibera() || esAdmin();
+      allow delete: if esAdmin() && resource.data.estado == 'LIBRE';
+
+      function mesaNuevaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['numero', 'estado', 'visitaActivaId', 'ocupadaDesde', 'tienePedidos'])
+            && d.numero is int && string(d.numero) == mesaId
+            && d.estado == 'LIBRE' && d.visitaActivaId == null && d.tienePedidos == false;
+      }
+
+      // RegistrarLlegada: la mesa pasa a OCUPADA por una visita nueva de este mismo cliente.
+      // (El código de la mesa se verifica en la regla de visitas.)
+      function clienteOcupa() {
+        let d = request.resource.data;
+        return esCliente()
+            && cambiaSolo(['estado', 'visitaActivaId', 'ocupadaDesde', 'tienePedidos'])
+            && (resource.data.estado == 'LIBRE' || estaAbandonada(resource.data))
+            && d.estado == 'OCUPADA'
+            && d.tienePedidos == false
+            && d.ocupadaDesde == request.time
+            && d.visitaActivaId is string
+            && visitaNuevaDelCliente(getAfter(ruta('visitas', d.visitaActivaId)).data);
+      }
+
+      function visitaNuevaDelCliente(visita) {
+        return visita.clienteUid == uid() && visita.mesaId == mesaId && visita.estado == 'ACTIVA';
+      }
+
+      // ConfirmarPedido (primer pedido de la visita): tienePedidos pasa a true.
+      function clienteMarcaPedidos() {
+        return esCliente()
+            && cambiaSolo(['tienePedidos'])
+            && request.resource.data.tienePedidos == true
+            && resource.data.visitaActivaId != null
+            && visitaActivaDelCliente(get(ruta('visitas', resource.data.visitaActivaId)).data);
+      }
+
+      function visitaActivaDelCliente(visita) {
+        return visita.clienteUid == uid() && visita.estado == 'ACTIVA';
+      }
+
+      // TerminarVisita: la mesa queda libre y la visita del cliente queda terminada.
+      function clienteLibera() {
+        let d = request.resource.data;
+        return esCliente()
+            && cambiaSolo(['estado', 'visitaActivaId', 'ocupadaDesde', 'tienePedidos'])
+            && d.estado == 'LIBRE' && d.visitaActivaId == null
+            && d.ocupadaDesde == null && d.tienePedidos == false
+            && resource.data.visitaActivaId != null
+            && visitaTerminadaPorElCliente(get(ruta('visitas', resource.data.visitaActivaId)).data,
+                                           getAfter(ruta('visitas', resource.data.visitaActivaId)).data);
+      }
+
+      function visitaTerminadaPorElCliente(antes, despues) {
+        return antes.clienteUid == uid() && despues.estado in ['CERRADA', 'CANCELADA'];
+      }
+    }
+
+    // ----------------------------------------------------------- codigosMesa
+    // Código secreto de cada mesa. Solo el admin lo ve (para imprimir el QR).
+    // Las reglas sí lo pueden leer, para comparar el código que envía el cliente.
+
+    match /codigosMesa/{mesaId} {
+      allow read, delete: if esAdmin();
+      allow create, update: if esAdmin()
+                            && request.resource.data.keys().hasOnly(['codigo'])
+                            && request.resource.data.codigo is string
+                            && request.resource.data.codigo.matches('^[A-HJ-NP-Z2-9]{5}$');
+    }
+
+    // ------------------------------------------------------- categorias y productos
+    // Todos con sesión ven el menú. Solo el admin lo modifica.
+    // Las fotos solo pueden venir de la cuenta de Cloudinary del restaurante (itr47zfh).
+
+    match /categorias/{categoriaId} {
+      allow read: if autenticado();
+      allow create, update: if esAdmin()
+                            && request.resource.data.keys().hasOnly(['nombre', 'orden', 'cantidadProductos'])
+                            && request.resource.data.nombre is string
+                            && request.resource.data.orden is int
+                            && request.resource.data.cantidadProductos is int;
+      allow delete: if esAdmin();
+    }
+
+    match /productos/{productoId} {
+      allow read: if autenticado();
+      allow create, update: if esAdmin() && productoValido();
+      allow delete: if esAdmin();
+
+      function productoValido() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nombre', 'descripcion', 'precioCentavos', 'categoriaId',
+                                 'categoriaNombre', 'fotoUrl', 'disponible'])
+            && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
+            && d.descripcion is string && d.descripcion.size() <= 300
+            && d.precioCentavos is int && d.precioCentavos > 0
+            && d.categoriaId is string
+            && d.disponible is bool
+            && (d.fotoUrl == null || (d.fotoUrl is string && d.fotoUrl.matches('^https://res[.]cloudinary[.]com/itr47zfh/.+')));
+      }
+    }
+
+    // --------------------------------------------------------------- visitas
+    // Estancia de un cliente en una mesa. El cliente ve y modifica solo la suya.
+
+    match /visitas/{visitaId} {
+      allow read: if (autenticado() && resource.data.clienteUid == uid()) || esAdmin();
+      allow create: if esCliente() && visitaNuevaValida();
+      allow update: if clienteSumaOrden() || clienteTermina() || clienteCancelaAbandonada() || esAdmin();
+      allow delete: if false;
+
+      // RegistrarLlegada: aquí se verifica el CÓDIGO DE LA MESA contra codigosMesa,
+      // y que la mesa quede ocupada por esta visita en la misma transacción.
+      function visitaNuevaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['mesaId', 'mesaNumero', 'clienteUid', 'codigoUsado',
+                                 'horaEntrada', 'horaSalida', 'estado', 'cantidadOrdenes'])
+            && d.clienteUid == uid()
+            && d.estado == 'ACTIVA'
+            && d.cantidadOrdenes == 0
+            && d.horaEntrada == request.time
+            && d.horaSalida == null
+            && d.mesaNumero is int
+            && d.mesaId == string(d.mesaNumero)
+            && d.codigoUsado == get(ruta('codigosMesa', d.mesaId)).data.codigo
+            && getAfter(ruta('mesas', d.mesaId)).data.visitaActivaId == visitaId;
+      }
+
+      // ConfirmarPedido: suma exactamente 1 orden.
+      function clienteSumaOrden() {
+        return esCliente()
+            && resource.data.clienteUid == uid()
+            && resource.data.estado == 'ACTIVA'
+            && cambiaSolo(['cantidadOrdenes'])
+            && request.resource.data.cantidadOrdenes == resource.data.cantidadOrdenes + 1;
+      }
+
+      // TerminarVisita.
+      function clienteTermina() {
+        return esCliente()
+            && resource.data.clienteUid == uid()
+            && resource.data.estado == 'ACTIVA'
+            && cambiaSolo(['estado', 'horaSalida'])
+            && request.resource.data.estado in ['CERRADA', 'CANCELADA']
+            && request.resource.data.horaSalida == request.time;
+      }
+
+      // Otro cliente ocupa una mesa abandonada y cancela la visita anterior (sin pedidos).
+      function clienteCancelaAbandonada() {
+        return esCliente()
+            && resource.data.estado == 'ACTIVA'
+            && resource.data.cantidadOrdenes == 0
+            && cambiaSolo(['estado', 'horaSalida'])
+            && request.resource.data.estado == 'CANCELADA'
+            && request.resource.data.horaSalida == request.time
+            && mesaTomadaPorElCliente(get(ruta('mesas', resource.data.mesaId)).data,
+                                      getAfter(ruta('mesas', resource.data.mesaId)).data);
+      }
+
+      function mesaTomadaPorElCliente(antes, despues) {
+        return antes.visitaActivaId == visitaId
+            && estaAbandonada(antes)
+            && despues.visitaActivaId != visitaId
+            && getAfter(ruta('visitas', despues.visitaActivaId)).data.clienteUid == uid();
+      }
+    }
+
+    // --------------------------------------------------------------- ordenes
+    // El cliente crea órdenes en su visita y ve las suyas. El personal ve todas.
+    // Cada cambio de estado lo puede hacer solo el rol responsable, y solo al estado siguiente.
+
+    match /ordenes/{ordenId} {
+      allow read: if (autenticado() && resource.data.clienteUid == uid()) || esPersonal();
+      allow create: if esCliente() && ordenNuevaValida();
+      allow update: if clienteCancela() || cocinaInicia() || cocinaCorrigeMinutos()
+                    || cocinaMarcaLista() || meseroEntrega() || adminCancela();
+      allow delete: if false;
+
+      function minutosValidos(m) {
+        return m is int && m >= 1 && m <= 180;
+      }
+
+      // ConfirmarPedido. Limitación conocida: sin servidor propio, las reglas no pueden
+      // recorrer los items para recalcular el total (se documenta en el informe).
+      function ordenNuevaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['numero', 'visitaId', 'clienteUid', 'mesaNumero', 'items',
+                                 'totalCentavos', 'estado', 'minutosEstimados', 'horaCreacion',
+                                 'horaInicioPreparacion', 'horaLista', 'horaEntrega',
+                                 'cocineroUid', 'meseroUid'])
+            && d.clienteUid == uid()
+            && d.estado == 'RECIBIDA'
+            && d.horaCreacion == request.time
+            && d.minutosEstimados == null
+            && d.horaInicioPreparacion == null && d.horaLista == null && d.horaEntrega == null
+            && d.cocineroUid == null && d.meseroUid == null
+            && d.items is list && d.items.size() > 0 && d.items.size() <= 50
+            && d.totalCentavos is int && d.totalCentavos > 0
+            && d.numero == getAfter(ruta('contadores', 'ordenes')).data.ultimoNumero
+            && visitaPermitePedir(get(ruta('visitas', d.visitaId)).data,
+                                  getAfter(ruta('visitas', d.visitaId)).data, d);
+      }
+
+      function visitaPermitePedir(antes, despues, orden) {
+        return antes.clienteUid == uid()
+            && antes.estado == 'ACTIVA'
+            && antes.mesaNumero == orden.mesaNumero
+            && despues.cantidadOrdenes == antes.cantidadOrdenes + 1;
+      }
+
+      // TerminarVisita: el cliente cancela sus órdenes RECIBIDAS al cerrar la visita.
+      function clienteCancela() {
+        return esCliente()
+            && resource.data.clienteUid == uid()
+            && resource.data.estado == 'RECIBIDA'
+            && request.resource.data.estado == 'CANCELADA'
+            && cambiaSolo(['estado'])
+            && getAfter(ruta('visitas', resource.data.visitaId)).data.estado != 'ACTIVA';
+      }
+
+      // Liberar mesa (admin): igual que el cliente, al cerrar la visita.
+      function adminCancela() {
+        return resource.data.estado == 'RECIBIDA'
+            && request.resource.data.estado == 'CANCELADA'
+            && cambiaSolo(['estado'])
+            && getAfter(ruta('visitas', resource.data.visitaId)).data.estado != 'ACTIVA'
+            && esAdmin();
+      }
+
+      // Cocina: Iniciar preparación (con minutos estimados).
+      function cocinaInicia() {
+        let d = request.resource.data;
+        return resource.data.estado == 'RECIBIDA'
+            && d.estado == 'COCINANDO'
+            && cambiaSolo(['estado', 'minutosEstimados', 'horaInicioPreparacion', 'cocineroUid'])
+            && minutosValidos(d.minutosEstimados)
+            && d.horaInicioPreparacion == request.time
+            && d.cocineroUid == uid()
+            && esCocina();
+      }
+
+      // Cocina: corregir el tiempo estimado mientras cocina.
+      function cocinaCorrigeMinutos() {
+        return resource.data.estado == 'COCINANDO'
+            && cambiaSolo(['minutosEstimados'])
+            && minutosValidos(request.resource.data.minutosEstimados)
+            && esCocina();
+      }
+
+      // Cocina: Marcar como lista.
+      function cocinaMarcaLista() {
+        let d = request.resource.data;
+        return resource.data.estado == 'COCINANDO'
+            && d.estado == 'LISTA'
+            && cambiaSolo(['estado', 'horaLista', 'cocineroUid'])
+            && d.horaLista == request.time
+            && (!d.diff(resource.data).affectedKeys().hasAny(['cocineroUid']) || d.cocineroUid == uid())
+            && esCocina();
+      }
+
+      // Mesero: Marcar como entregada.
+      function meseroEntrega() {
+        let d = request.resource.data;
+        return resource.data.estado == 'LISTA'
+            && d.estado == 'ENTREGADA'
+            && cambiaSolo(['estado', 'horaEntrega', 'meseroUid'])
+            && d.horaEntrega == request.time
+            && d.meseroUid == uid()
+            && esMesero();
+      }
+    }
+
+    // ------------------------------------------------------------- contadores
+    // contadores/ordenes guarda el último número de orden (#128). Solo puede subir de 1 en 1.
+
+    match /contadores/{contadorId} {
+      allow read: if autenticado();
+      allow create, update: if contadorId == 'ordenes'
+                            && esCliente()
+                            && request.resource.data.keys().hasOnly(['ultimoNumero'])
+                            && request.resource.data.ultimoNumero
+                               == (resource == null ? 0 : resource.data.ultimoNumero) + 1;
+    }
+
+    // Todo lo demás está prohibido.
+  }
+}

@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Pruebas de reglas (Node)
+firestore-tests/node_modules/
+firestore-debug.log
