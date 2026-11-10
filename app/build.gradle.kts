@@ -34,6 +34,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    buildFeatures {
+        // Clases generadas para acceder a las vistas de cada layout sin findViewById
+        viewBinding = true
+    }
 }
 
 dependencies {
@@ -55,8 +59,12 @@ dependencies {
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.livedata)
 
-    // QR de las mesas
+    // QR de las mesas: generar (admin) y escanear (cliente)
     implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
+
+    // Fotos de los productos
+    implementation(libs.glide)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

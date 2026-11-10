@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma: "Seguimiento de la orden" + varias órdenes, "Pedir algo más" y "Terminar visita" -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fondo"
+    android:orientation="vertical"
+    tools:context=".ui.cliente.SeguimientoActivity">
+
+    <include
+        android:id="@+id/barra"
+        layout="@layout/view_encabezado" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="16dp">
+
+            <TextView
+                android:id="@+id/subtitulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="@color/texto_gris"
+                android:textSize="13sp"
+                tools:text="Mesa 4 · Orden #128" />
+
+            <!-- Selector de orden: solo aparece si la visita tiene más de una -->
+            <HorizontalScrollView
+                android:id="@+id/selectorOrdenes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/chipsOrdenes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/textoSinOrdenes"
+                style="@style/Texto.Secundario"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:gravity="center"
+                android:text="@string/seguimiento_sin_ordenes"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/detalleOrden"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/textoCancelada"
+                    style="@style/Texto.Error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/seguimiento_cancelada"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- Línea de tiempo: la línea gris va detrás de los círculos -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="32dp">
+
+                    <View
+                        android:layout_width="2dp"
+                        android:layout_height="252dp"
+                        android:layout_marginStart="17dp"
+                        android:layout_marginTop="18dp"
+                        android:background="@color/linea_paso" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <include
+                            android:id="@+id/paso1"
+                            layout="@layout/view_paso_seguimiento" />
+
+                        <include
+                            android:id="@+id/paso2"
+                            layout="@layout/view_paso_seguimiento" />
+
+                        <include
+                            android:id="@+id/paso3"
+                            layout="@layout/view_paso_seguimiento" />
+
+                        <include
+                            android:id="@+id/paso4"
+                            layout="@layout/view_paso_seguimiento"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp" />
+                    </LinearLayout>
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/resumen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:textColor="@color/texto_titulo"
+                    android:textSize="13sp"
+                    tools:text="1x Casamiento con carne asada, 2x Horchata" />
+
+                <TextView
+                    android:id="@+id/total"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/modulo_cliente"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    tools:text="Total: $9.25" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/bg_nota_cliente"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="14dp"
+                android:text="@string/seguimiento_nota"
+                android:textColor="@color/texto_titulo"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="20dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTerminar"
+            style="@style/Boton.Contorno"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/seguimiento_terminar"
+            android:textSize="15sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPedirMas"
+            style="@style/Boton.Primario"
+            android:layout_width="0dp"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="@string/seguimiento_pedir_mas"
+            android:textSize="15sp"
+            app:backgroundTint="@color/modulo_cliente" />
+    </LinearLayout>
+</LinearLayout>

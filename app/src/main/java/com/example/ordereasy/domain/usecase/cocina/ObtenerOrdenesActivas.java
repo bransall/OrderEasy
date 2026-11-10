@@ -2,6 +2,7 @@ package com.example.ordereasy.domain.usecase.cocina;
 
 import androidx.lifecycle.LiveData;
 
+import com.example.ordereasy.data.enums.EstadoOrden;
 import com.example.ordereasy.data.model.Orden;
 import com.example.ordereasy.data.repository.OrdenRepository;
 import com.example.ordereasy.util.Formato;
@@ -31,8 +32,15 @@ public class ObtenerOrdenesActivas {
         return Formato.pedidosPendientes(lista == null ? 0 : lista.size());
     }
 
+    /** True si la orden está COCINANDO y ya pasó su tiempo estimado (se resalta en rojo). */
+    public static boolean estaAtrasada(Orden orden, long ahoraMillis) {
+        return orden.getEstado() == EstadoOrden.COCINANDO
+                && orden.getMinutosEstimados() != null && orden.getHoraInicioPreparacion() != null
+                && Formato.estaAtrasada(orden.getHoraInicioPreparacion().toDate(), orden.getMinutosEstimados(), ahoraMillis);
+    }
+
     /**
-     * "Listo en ~10 min" para las órdenes COCINANDO; vacío para las RECIBIDAS.
+     * "Listo en ~10 min" / "Atrasada +3 min" para las órdenes COCINANDO; vacío para las RECIBIDAS.
      * La pantalla lo recalcula cada minuto.
      */
     public static String textoTiempo(Orden orden, long ahoraMillis) {

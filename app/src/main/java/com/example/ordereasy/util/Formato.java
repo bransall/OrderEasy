@@ -128,10 +128,42 @@ public final class Formato {
         return restanteMillis <= 0 ? 0 : (restanteMillis + 59_999L) / 60_000L;
     }
 
-    /** "Listo en ~10 min" o "Por terminar" (tarjetas de cocina). */
+    /** True si ya pasó el tiempo estimado desde que empezó la preparación. */
+    public static boolean estaAtrasada(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
+        return inicioPreparacion != null
+                && ahoraMillis >= inicioPreparacion.getTime() + minutosEstimados * 60_000L;
+    }
+
+    /** Minutos completos que pasaron después del tiempo estimado (0 si todavía está a tiempo). */
+    public static long minutosDeAtraso(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
+        if (inicioPreparacion == null) {
+            return 0;
+        }
+        long finMillis = inicioPreparacion.getTime() + minutosEstimados * 60_000L;
+        return ahoraMillis <= finMillis ? 0 : (ahoraMillis - finMillis) / 60_000L;
+    }
+
+    /**
+     * Cocina: "Listo en ~10 min" mientras está a tiempo; al cumplirse, "Tiempo cumplido";
+     * después, "Atrasada +3 min".
+     */
     public static String textoTiempoRestante(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
-        long restantes = minutosRestantes(inicioPreparacion, minutosEstimados, ahoraMillis);
-        return restantes <= 0 ? "Por terminar" : "Listo en ~" + restantes + " min";
+        if (!estaAtrasada(inicioPreparacion, minutosEstimados, ahoraMillis)) {
+            return "Listo en ~" + minutosRestantes(inicioPreparacion, minutosEstimados, ahoraMillis) + " min";
+        }
+        long atraso = minutosDeAtraso(inicioPreparacion, minutosEstimados, ahoraMillis);
+        return atraso < 1 ? "Tiempo cumplido" : "Atrasada +" + atraso + " min";
+    }
+
+    /**
+     * Cliente: "Listo en ~10 min" mientras está a tiempo; si se pasa, un mensaje tranquilo en
+     * lugar de un contador de atraso.
+     */
+    public static String textoTiempoParaCliente(Date inicioPreparacion, int minutosEstimados, long ahoraMillis) {
+        if (!estaAtrasada(inicioPreparacion, minutosEstimados, ahoraMillis)) {
+            return "Listo en ~" + minutosRestantes(inicioPreparacion, minutosEstimados, ahoraMillis) + " min";
+        }
+        return "Está tomando un poco más de lo previsto";
     }
 
     private static boolean mismoDia(Calendar a, Calendar b) {

@@ -12,6 +12,8 @@ googleServices = "4.5.0"
 room = "2.8.5"
 lifecycle = "2.11.0"
 zxing = "3.5.3"
+glide = "4.16.0"
+codeScanner = "16.1.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -33,6 +35,10 @@ lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmode
 lifecycle-livedata = { group = "androidx.lifecycle", name = "lifecycle-livedata", version.ref = "lifecycle" }
 # ZXing (generar los códigos QR de las mesas)
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+# Glide (fotos de los productos desde Cloudinary)
+glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
+# Escáner de QR de Google Play Services (no necesita permiso de cámara)
+play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

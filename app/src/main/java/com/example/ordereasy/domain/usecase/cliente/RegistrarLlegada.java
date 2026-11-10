@@ -41,10 +41,19 @@ public class RegistrarLlegada {
     public void ejecutarDesdeQr(String contenidoQr, ResultadoCallback<Visita> callback) {
         ContenidoQr.DatosMesa datos = ContenidoQr.parsear(contenidoQr);
         if (datos == null) {
-            callback.alCompletar(Resultado.error(ErrorApp.QR_INVALIDO));
+            // Se muestra lo que se leyó, para saber qué trae el QR si no es de una mesa.
+            callback.alCompletar(Resultado.error(ErrorApp.QR_INVALIDO, "se leyó \"" + recortar(contenidoQr) + "\""));
             return;
         }
         ejecutar(datos.getNumero(), datos.getCodigo(), callback);
+    }
+
+    private static String recortar(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        String limpio = texto.trim();
+        return limpio.length() <= 60 ? limpio : limpio.substring(0, 60) + "…";
     }
 
     /** Con el número y el código escritos a mano. */

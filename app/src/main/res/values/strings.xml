@@ -1,3 +1,160 @@
 <resources>
-    <string name="app_name">OrderEasy</string>
+    <string name="app_name">EasyOrder</string>
+    <string name="logo_descripcion">Logo de Easy Order</string>
+
+    <!-- Encabezado -->
+    <string name="volver">Volver</string>
+    <string name="salir">Salir</string>
+    <string name="icono_salir">⏻</string>
+
+    <!-- Inicio -->
+    <string name="inicio_titulo">¿Cómo deseas continuar?</string>
+    <string name="inicio_soy_cliente">Soy cliente</string>
+    <string name="inicio_soy_cliente_ayuda">Voy a pedir desde mi mesa</string>
+    <string name="inicio_soy_personal">Soy personal del restaurante</string>
+
+    <!-- Acceso del personal -->
+    <string name="acceso_titulo">Acceso del personal</string>
+    <string name="acceso_usuario">USUARIO</string>
+    <string name="acceso_usuario_hint">Ej. cocina01</string>
+    <string name="acceso_contrasena">CONTRASEÑA</string>
+    <string name="acceso_iniciar">Iniciar sesión</string>
+    <string name="acceso_ingresando">Ingresando…</string>
+    <string name="acceso_olvide">¿Olvidaste tu contraseña?</string>
+    <string name="acceso_olvide_titulo">Recuperar contraseña</string>
+    <string name="acceso_olvide_mensaje">Pide al administrador del restaurante que revise tu usuario. Si es necesario, te creará uno nuevo.</string>
+    <string name="acceso_campos_vacios">Escribe tu usuario y tu contraseña</string>
+    <string name="rol_cocina">Cocina</string>
+    <string name="rol_mesero">Mesero</string>
+    <string name="rol_admin">Administración</string>
+
+    <!-- Panel principal -->
+    <string name="panel_titulo">PANEL PRINCIPAL</string>
+    <string name="panel_ordenes_hoy">Órdenes hoy</string>
+    <string name="panel_mesas_ocupadas">Mesas ocupadas</string>
+    <string name="panel_ingresos_hoy">Ingresos hoy</string>
+    <string name="panel_accesos">ACCESOS RÁPIDOS</string>
+    <string name="panel_menu">Menú</string>
+    <string name="panel_menu_ayuda">Categorías y productos</string>
+    <string name="panel_mesas">Mesas</string>
+    <string name="panel_mesas_ayuda">Estado y disponibilidad</string>
+    <string name="panel_usuarios">Usuarios</string>
+    <string name="panel_usuarios_ayuda">Personal y roles</string>
+    <string name="panel_historial">Historial</string>
+    <string name="panel_historial_ayuda">Órdenes pasadas</string>
+    <string name="panel_sin_dato">—</string>
+    <string name="panel_desarrollo">SOLO EN DESARROLLO</string>
+    <string name="panel_cargar_datos">Cargar datos de ejemplo</string>
+    <string name="panel_cargar_datos_ayuda">Crea las 4 categorías, 15 productos y 10 mesas con sus códigos. Solo funciona con la base vacía.</string>
+    <string name="panel_cargando_datos">Cargando datos…</string>
+    <string name="panel_datos_cargados">Listo: se cargaron el menú y las 10 mesas</string>
+
+    <!-- Cliente: bienvenida y registro de mesa -->
+    <string name="bienvenida_registrar">Registrar mi llegada</string>
+    <string name="registro_titulo">REGISTRO DE MESA</string>
+    <string name="registro_escanear">Escanea el código QR de tu mesa</string>
+    <string name="registro_escanear_descripcion">Abrir el escáner de QR</string>
+    <string name="registro_o_ingresa">—  o ingresa el número  —</string>
+    <string name="registro_numero">NÚMERO DE MESA</string>
+    <string name="registro_codigo">CÓDIGO DE MESA</string>
+    <string name="registro_codigo_ayuda">Son 5 letras y números impresos junto al QR</string>
+    <string name="registro_disponible">✓ Mesa disponible</string>
+    <string name="registro_ocupada">✕ Mesa ocupada — esta mesa ya tiene una visita activa</string>
+    <string name="registro_no_existe">✕ No hay ninguna mesa con ese número</string>
+    <string name="registro_consultando">Revisando la mesa…</string>
+    <string name="registro_prueba_otra">Prueba con otro número o vuelve a escanear</string>
+    <string name="registro_confirmar">Confirmar mesa</string>
+    <string name="registro_registrando">Registrando…</string>
+    <string name="registro_escaner_error">No se pudo abrir el escáner. Escribe el número y el código de la mesa.</string>
+    <string name="registro_ir_a_mi_visita">Ir a mi visita</string>
+
+    <!-- Cliente: menú -->
+    <string name="menu_titulo">MENÚ</string>
+    <string name="menu_productos">%1$d productos</string>
+    <string name="menu_un_producto">1 producto</string>
+    <string name="menu_vacio">El menú todavía no tiene categorías</string>
+    <string name="menu_categoria_vacia">Esta categoría todavía no tiene productos</string>
+    <string name="menu_mis_pedidos">Ver mis pedidos o terminar la visita</string>
+    <string name="menu_carrito">Pedido · %1$d</string>
+    <string name="menu_agotado">AGOTADO</string>
+    <string name="menu_agregar">Agregar al pedido</string>
+    <string name="menu_agregado">Agregado: %1$s</string>
+    <string name="menu_ver_pedido">Ver pedido</string>
+    <string name="detalle_agregar">Agregar al pedido — %1$s</string>
+    <string name="detalle_agotado">Producto agotado</string>
+    <string name="detalle_restar">Quitar uno</string>
+    <string name="detalle_sumar">Agregar uno</string>
+
+    <!-- Cliente: carrito -->
+    <string name="carrito_titulo">TU PEDIDO</string>
+    <string name="carrito_total">Total</string>
+    <string name="carrito_confirmar">Confirmar pedido — %1$s</string>
+    <string name="carrito_confirmando">Enviando a cocina…</string>
+    <string name="carrito_vacio">Tu pedido está vacío</string>
+    <string name="carrito_ver_menu">Ver el menú</string>
+    <string name="carrito_editar_ayuda">Toca un producto para cambiar la cantidad</string>
+    <string name="carrito_sumar">Agregar una más</string>
+    <string name="carrito_restar">Quitar una</string>
+    <string name="carrito_eliminar">Quitar del pedido</string>
+    <string name="carrito_precios_titulo">Algunos precios cambiaron</string>
+    <string name="carrito_precios_mensaje">Tu orden %1$s se envió con los precios actuales del menú. Total: %2$s.</string>
+
+    <!-- Cliente: seguimiento -->
+    <string name="seguimiento_titulo">SEGUIMIENTO</string>
+    <string name="seguimiento_subtitulo">Mesa %1$d · Orden %2$s</string>
+    <string name="seguimiento_subtitulo_sin_orden">Mesa %1$d</string>
+    <string name="seguimiento_sin_ordenes">Aún no has hecho ningún pedido</string>
+    <string name="paso_recibida">Recibida</string>
+    <string name="paso_recibida_ayuda">Tu pedido llegó a cocina</string>
+    <string name="paso_cocinando">Cocinando</string>
+    <string name="paso_cocinando_espera">La cocina empezará pronto</string>
+    <string name="paso_cocinando_tiempo">Tiempo estimado: %1$d minutos</string>
+    <string name="paso_lista">Lista</string>
+    <string name="paso_lista_ayuda">El mesero la recogerá pronto</string>
+    <string name="paso_entregada">Entregada</string>
+    <string name="paso_entregada_ayuda">Disfruta tu pedido</string>
+    <string name="seguimiento_cancelada">Esta orden fue cancelada</string>
+    <string name="seguimiento_total">Total: %1$s</string>
+    <string name="seguimiento_nota">Te avisaremos aquí cuando tu pedido esté en preparación y cuando esté listo.</string>
+    <string name="seguimiento_pedir_mas">Pedir algo más</string>
+    <string name="seguimiento_terminar">Terminar visita</string>
+    <string name="seguimiento_terminar_titulo">¿Terminar tu visita?</string>
+    <string name="seguimiento_terminar_mensaje">Se liberará la mesa. Los pedidos que la cocina aún no empezó se cancelarán.</string>
+    <string name="seguimiento_terminando">Terminando…</string>
+    <string name="seguimiento_gracias">¡Gracias por tu visita!</string>
+    <string name="seguimiento_visita_terminada_titulo">Tu visita terminó</string>
+    <string name="seguimiento_visita_terminada_mensaje">El personal del restaurante cerró la visita de esta mesa.</string>
+
+    <!-- Cocina -->
+    <string name="cocina_titulo">ÓRDENES ACTIVAS</string>
+    <string name="cocina_sin_ordenes">No hay pedidos pendientes</string>
+    <string name="detalle_orden_titulo">DETALLE DE ORDEN</string>
+    <string name="detalle_orden_subtitulo">Mesa %1$d · Orden %2$s · %3$s</string>
+    <string name="cocina_iniciar">Iniciar preparación</string>
+    <string name="cocina_minutos_titulo">¿Cuánto tiempo tomará?</string>
+    <string name="cocina_minutos_mensaje">Minutos estimados para tener lista la orden (de 1 a 180). El cliente lo verá en su seguimiento.</string>
+    <string name="cocina_minutos_etiqueta">TIEMPO ESTIMADO (MINUTOS)</string>
+    <string name="cocina_min">min</string>
+    <string name="cocina_minutos_guardar">Guardar</string>
+    <string name="cocina_minutos_guardados">Tiempo actualizado: %1$d min</string>
+    <string name="cocina_marcar_lista">Marcar como lista</string>
+    <string name="cocina_nota_lista">Todos los productos están listos. Esperando a que el mesero la recoja.</string>
+    <string name="cocina_nota_entregada">Esta orden ya fue entregada.</string>
+    <string name="cocina_nota_cancelada">El cliente terminó su visita y esta orden se canceló.</string>
+    <string name="procesando">Guardando…</string>
+
+    <!-- Mesero -->
+    <string name="mesero_titulo">ÓRDENES LISTAS</string>
+    <string name="mesero_sin_ordenes">No hay pedidos por entregar</string>
+    <string name="mesa_numero">Mesa %1$d</string>
+    <string name="entrega_titulo">DETALLE DE ENTREGA</string>
+    <string name="entrega_verifica">Verifica los productos antes de entregar</string>
+    <string name="entrega_marcar">Marcar como entregada</string>
+    <string name="entrega_hecha">Orden %1$s entregada</string>
+    <string name="entrega_ya_no_lista">Esta orden ya no está lista para entregar</string>
+
+    <!-- Comunes -->
+    <string name="aceptar">Aceptar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="proximamente">Esta pantalla se construye en la siguiente fase</string>
 </resources>

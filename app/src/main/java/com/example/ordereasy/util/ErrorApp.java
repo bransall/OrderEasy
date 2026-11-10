@@ -12,7 +12,7 @@ public enum ErrorApp {
     MESA_DUPLICADA("Ya existe una mesa con ese número"),
     MESA_CON_PEDIDOS_EN_CURSO("Esta mesa tiene pedidos en preparación o listos. Entrégalos antes de liberarla"),
     YA_TIENE_VISITA("Ya tienes una visita activa"),
-    QR_INVALIDO("Este código QR no pertenece a una mesa de OrderEasy"),
+    QR_INVALIDO("Este código QR no pertenece a una mesa de EasyOrder"),
 
     // Pedidos
     CARRITO_VACIO("Tu pedido está vacío"),

@@ -14,8 +14,14 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.OrderEasy">
+        <!-- Descarga el módulo del escáner de QR al instalar la app (así abre al instante). -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
+        <!-- Pantalla de entrada: "¿Cómo deseas continuar?" -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.inicio.InicioActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -23,6 +29,40 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Cliente -->
+        <activity android:name=".ui.cliente.BienvenidaActivity" android:exported="false" />
+        <activity
+            android:name=".ui.cliente.RegistroMesaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.cliente.CategoriasActivity" android:exported="false" />
+        <activity android:name=".ui.cliente.ProductosActivity" android:exported="false" />
+        <activity android:name=".ui.cliente.DetalleProductoActivity" android:exported="false" />
+        <activity android:name=".ui.cliente.CarritoActivity" android:exported="false" />
+        <activity android:name=".ui.cliente.SeguimientoActivity" android:exported="false" />
+
+        <!-- Personal -->
+        <activity
+            android:name=".ui.personal.AccesoPersonalActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Cocina -->
+        <activity android:name=".ui.cocina.OrdenesCocinaActivity" android:exported="false" />
+        <activity
+            android:name=".ui.cocina.DetalleCocinaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Mesero -->
+        <activity android:name=".ui.mesero.OrdenesListasActivity" android:exported="false" />
+        <activity android:name=".ui.mesero.DetalleEntregaActivity" android:exported="false" />
+
+        <!-- Administración -->
+        <activity
+            android:name=".ui.admin.PanelAdminActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

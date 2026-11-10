@@ -89,6 +89,22 @@ public class FormatoTest {
         assertEquals(1, Formato.minutosRestantes(inicio, 15, 1_000_000L + 14 * MINUTO + 30_000L));
         assertEquals(0, Formato.minutosRestantes(inicio, 15, 1_000_000L + 20 * MINUTO));
         assertEquals("Listo en ~10 min", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 5 * MINUTO));
-        assertEquals("Por terminar", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 20 * MINUTO));
+    }
+
+    @Test
+    public void cocinaVeElAtraso() {
+        Date inicio = new Date(1_000_000L);
+        assertEquals("Tiempo cumplido", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 15 * MINUTO + 20_000L));
+        assertEquals("Atrasada +5 min", Formato.textoTiempoRestante(inicio, 15, 1_000_000L + 20 * MINUTO));
+        assertEquals(5, Formato.minutosDeAtraso(inicio, 15, 1_000_000L + 20 * MINUTO + 30_000L));
+        assertEquals(0, Formato.minutosDeAtraso(inicio, 15, 1_000_000L + 10 * MINUTO));
+    }
+
+    @Test
+    public void clienteVeUnMensajeTranquiloSiSeAtrasa() {
+        Date inicio = new Date(1_000_000L);
+        assertEquals("Listo en ~10 min", Formato.textoTiempoParaCliente(inicio, 15, 1_000_000L + 5 * MINUTO));
+        assertEquals("Está tomando un poco más de lo previsto",
+                Formato.textoTiempoParaCliente(inicio, 15, 1_000_000L + 20 * MINUTO));
     }
 }
