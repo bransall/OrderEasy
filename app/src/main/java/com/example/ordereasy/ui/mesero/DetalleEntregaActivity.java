@@ -15,6 +15,7 @@ import com.example.ordereasy.data.model.Orden;
 import com.example.ordereasy.databinding.ActivityDetalleEntregaBinding;
 import com.example.ordereasy.databinding.ItemCheckEntregaBinding;
 import com.example.ordereasy.ui.comun.Bordes;
+import com.example.ordereasy.ui.comun.Tiempos;
 import com.example.ordereasy.ui.comun.Encabezado;
 import com.example.ordereasy.util.Formato;
 import com.google.android.material.snackbar.Snackbar;
@@ -85,12 +86,13 @@ public class DetalleEntregaActivity extends AppCompatActivity {
     }
 
     private void mostrar(Orden orden) {
-        vista.mesa.setText(getString(R.string.mesa_numero, orden.getMesaNumero()));
+        vista.mesa.setText(getString(R.string.mesa_numero, orden.getMesaNumero()) + Tiempos.sufijo(orden.getTiempo()));
         vista.productos.removeAllViews();
         List<ItemOrden> items = orden.getItems();
         totalProductos = items == null ? 0 : items.size();
         for (int i = 0; i < totalProductos; i++) {
             ItemOrden item = items.get(i);
+            Tiempos.encabezadoSiCambia(vista.productos, i == 0 ? null : items.get(i - 1), item);
             ItemCheckEntregaBinding fila = ItemCheckEntregaBinding.inflate(
                     LayoutInflater.from(this), vista.productos, false);
             fila.cantidad.setText(item.getCantidad() + "x");

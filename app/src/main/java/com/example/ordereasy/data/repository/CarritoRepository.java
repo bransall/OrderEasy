@@ -55,7 +55,7 @@ public class CarritoRepository {
             long agregadoEn = existente == null ? System.currentTimeMillis() : existente.agregadoEn;
             dao.guardar(new CarritoItemEntity(producto.getId(), producto.getNombre(),
                     producto.getPrecioCentavos(), calcularNuevaCantidad(actual, cantidad),
-                    producto.getFotoUrl(), agregadoEn));
+                    producto.getFotoUrl(), agregadoEn, producto.getCategoriaId(), producto.getCategoriaNombre()));
             recargar();
             entregar(callback, Resultado.exito(null));
         });

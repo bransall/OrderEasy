@@ -1,6 +1,7 @@
 package com.example.ordereasy.data.model;
 
 import com.example.ordereasy.data.enums.EstadoOrden;
+import com.example.ordereasy.data.enums.Tiempo;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentId;
 import com.google.firebase.firestore.ServerTimestamp;
@@ -24,6 +25,8 @@ public class Orden {
     private List<ItemOrden> items = new ArrayList<>();
     private long totalCentavos;
     private EstadoOrden estado = EstadoOrden.RECIBIDA;
+    /** Tiempo del servicio (primer tiempo, plato fuerte o postre). Null en órdenes anteriores a este cambio. */
+    private Tiempo tiempo;
     /** Lo indica la cocina al iniciar la preparación. Null mientras está RECIBIDA. */
     private Integer minutosEstimados;
 
@@ -85,6 +88,9 @@ public class Orden {
 
     public long getTotalCentavos() { return totalCentavos; }
     public void setTotalCentavos(long totalCentavos) { this.totalCentavos = totalCentavos; }
+
+    public Tiempo getTiempo() { return tiempo; }
+    public void setTiempo(Tiempo tiempo) { this.tiempo = tiempo; }
 
     public EstadoOrden getEstado() { return estado; }
     public void setEstado(EstadoOrden estado) { this.estado = estado; }

@@ -19,6 +19,7 @@ import com.example.ordereasy.databinding.ActivityRegistroMesaBinding;
 import com.example.ordereasy.domain.reglas.DisponibilidadMesa;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
+import com.example.ordereasy.ui.comun.NombreRestaurante;
 import com.example.ordereasy.util.Constantes;
 import com.example.ordereasy.util.GeneradorCodigo;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -54,6 +55,12 @@ public class RegistroMesaActivity extends AppCompatActivity {
                 v -> finish(), null);
 
         modelo = new ViewModelProvider(this).get(RegistroMesaViewModel.class);
+        NombreRestaurante.observar(this, nombre -> {
+            vista.textoRestaurante.setVisibility(nombre == null ? View.GONE : View.VISIBLE);
+            if (nombre != null) {
+                vista.textoRestaurante.setText(getString(R.string.registro_estas_en, nombre));
+            }
+        });
 
         vista.campoCodigo.setFilters(new InputFilter[]{
                 new InputFilter.AllCaps(), new InputFilter.LengthFilter(Constantes.LONGITUD_CODIGO_MESA)});

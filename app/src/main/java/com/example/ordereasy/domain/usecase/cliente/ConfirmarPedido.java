@@ -15,8 +15,9 @@ import java.util.List;
 
 /**
  * Carrito y Confirmación → "Confirmar pedido".
- * Toma el carrito guardado en el teléfono, crea la orden con una transacción (que revalida la visita,
- * la disponibilidad y los precios) y, si sale bien, vacía el carrito.
+ * Toma el carrito guardado en el teléfono, crea las órdenes con una transacción (que revalida la
+ * visita, la disponibilidad y los precios, y divide el pedido por tiempos de servicio) y, si sale
+ * bien, vacía el carrito.
  */
 public class ConfirmarPedido {
 
@@ -33,7 +34,11 @@ public class ConfirmarPedido {
         this.sesion = sesion;
     }
 
-    public void ejecutar(ResultadoCallback<PedidoConfirmado> callback) {
+    /**
+     * @param bebidasConLaComida si las bebidas salen con la comida; por defecto (false) salen antes,
+     *                           con las entradas. Si el pedido solo trae bebidas, salen de inmediato.
+     */
+    public void ejecutar(boolean bebidasConLaComida, ResultadoCallback<PedidoConfirmado> callback) {
         String uid = auth.uidActual();
         if (!sesion.hayVisita() || uid == null || !auth.esClienteAnonimo()) {
             callback.alCompletar(Resultado.error(ErrorApp.VISITA_NO_ACTIVA));
@@ -53,14 +58,15 @@ public class ConfirmarPedido {
                 lineas.add(new LineaPedido(item.productoId, item.cantidad, item.nombre));
             }
 
-            ordenes.crearOrden(visitaId, uid, lineas, creada -> {
-                if (!creada.esExito()) {
-                    callback.alCompletar(Resultado.error(creada.getError(), creada.getDetalle()));
+            ordenes.crearOrden(visitaId, uid, lineas, bebidasConLaComida, creadas -> {
+                if (!creadas.esExito()) {
+                    callback.alCompletar(Resultado.error(creadas.getError(), creadas.getDetalle()));
                     return;
                 }
                 carrito.vaciar(null);
-                boolean cambiaronPrecios = creada.getDato().getTotalCentavos() != totalEnPantalla;
-                callback.alCompletar(Resultado.exito(new PedidoConfirmado(creada.getDato(), cambiaronPrecios)));
+                PedidoConfirmado pedido = new PedidoConfirmado(creadas.getDato(), false);
+                boolean cambiaronPrecios = pedido.getTotalCentavos() != totalEnPantalla;
+                callback.alCompletar(Resultado.exito(new PedidoConfirmado(creadas.getDato(), cambiaronPrecios)));
             });
         });
     }

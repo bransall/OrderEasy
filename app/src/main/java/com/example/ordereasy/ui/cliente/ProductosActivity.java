@@ -13,6 +13,7 @@ import com.example.ordereasy.data.model.Producto;
 import com.example.ordereasy.databinding.ActivityMenuListaBinding;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
+import com.example.ordereasy.ui.comun.NombreRestaurante;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.Locale;
@@ -35,6 +36,7 @@ public class ProductosActivity extends AppCompatActivity {
         Encabezado.configurar(vista.barra, nombre == null ? "" : nombre.toUpperCase(Locale.ROOT),
                 R.color.modulo_cliente, v -> finish(), null);
 
+        NombreRestaurante.mostrarConMesa(this, vista.subtitulo);
         MenuViewModel modelo = new ViewModelProvider(this).get(MenuViewModel.class);
 
         ProductoAdapter adaptador = new ProductoAdapter(new ProductoAdapter.Acciones() {

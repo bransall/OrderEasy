@@ -89,6 +89,11 @@ public class OrdenRemote {
         return despuesDe == null ? q : q.startAfter(despuesDe);
     }
 
+    /** Órdenes creadas desde una fecha (panel del admin en tiempo real; un solo filtro, sin índice compuesto). */
+    public Query creadasDesde(Date desde) {
+        return ordenes.whereGreaterThanOrEqualTo("horaCreacion", new Timestamp(desde));
+    }
+
     public Task<QuerySnapshot> obtener(Query consulta) {
         return consulta.get();
     }

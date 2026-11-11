@@ -74,4 +74,23 @@ public class ValidacionAdminTest {
             }
         }
     }
+
+    @Test
+    public void nombreDelRestaurante() {
+        ValidacionAdmin.validarNombreRestaurante("Pupusería La Ceiba");
+        ValidacionAdmin.validarNombreRestaurante("  La Ceiba  ");
+        String campo = "Nombre del restaurante (2 a 60 caracteres)";
+        esperarCampo(campo, () -> ValidacionAdmin.validarNombreRestaurante(null));
+        esperarCampo(campo, () -> ValidacionAdmin.validarNombreRestaurante("   "));
+        esperarCampo(campo, () -> ValidacionAdmin.validarNombreRestaurante("A"));
+        esperarCampo(campo, () -> ValidacionAdmin.validarNombreRestaurante(new String(new char[61]).replace('\0', 'x')));
+    }
+
+    @Test
+    public void nombreDelRestauranteSeLimpia() {
+        assertEquals("Pupusería La Ceiba",
+                com.example.ordereasy.domain.usecase.cliente.ObtenerNombreRestaurante.limpiar("  Pupusería   La Ceiba "));
+        assertEquals(null, com.example.ordereasy.domain.usecase.cliente.ObtenerNombreRestaurante.limpiar("   "));
+        assertEquals(null, com.example.ordereasy.domain.usecase.cliente.ObtenerNombreRestaurante.limpiar(null));
+    }
 }

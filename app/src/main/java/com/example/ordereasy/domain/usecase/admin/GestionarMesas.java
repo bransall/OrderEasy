@@ -93,7 +93,8 @@ public class GestionarMesas {
 
     /**
      * "Liberar mesa": termina la visita en nombre del cliente, con las mismas reglas que
-     * "Terminar visita" (cancela lo RECIBIDO; si algo se está cocinando o está listo, no se libera).
+     * "Terminar visita" (cancela lo RECIBIDO; si algo se está cocinando o está listo, no se libera;
+     * si ya se le entregó algo, hay que cobrar con "Cobrar cuenta").
      */
     public void liberar(int numero, ResultadoCallback<Void> callback) {
         if (SoloAdmin.uidOAvisar(sesion, callback) == null) {
@@ -123,7 +124,7 @@ public class GestionarMesas {
     }
 
     private void terminarVisita(int numero, String visitaId, ResultadoCallback<Void> callback) {
-        ordenes.obtenerIdsDeVisitaComoAdmin(visitaId, ids -> {
+        ordenes.obtenerIdsDeVisitaComoPersonal(visitaId, ids -> {
             if (!ids.esExito()) {
                 callback.alCompletar(Resultado.error(ids.getError()));
                 return;
@@ -133,6 +134,8 @@ public class GestionarMesas {
                     callback.alCompletar(Resultado.exito(null));
                 } else if (r.getError() == ErrorApp.VISITA_NO_TERMINABLE) {
                     callback.alCompletar(Resultado.error(ErrorApp.MESA_CON_PEDIDOS_EN_CURSO));
+                } else if (r.getError() == ErrorApp.VISITA_CON_CONSUMO) {
+                    callback.alCompletar(Resultado.error(ErrorApp.MESA_CON_CONSUMO));
                 } else if (r.getError() == ErrorApp.VISITA_NO_ACTIVA) {
                     // La visita ya no existe: se libera la mesa directamente.
                     visitas.liberarMesaSinVisita(numero, visitaId, callback);

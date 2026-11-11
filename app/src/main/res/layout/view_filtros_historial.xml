@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filtros de "Historial de órdenes": Hoy · Esta semana · Este mes -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/chipHoy"
+        style="@style/Chip.Rol"
+        android:text="@string/historial_hoy" />
+
+    <TextView
+        android:id="@+id/chipSemana"
+        style="@style/Chip.Rol"
+        android:layout_marginStart="8dp"
+        android:text="@string/historial_semana" />
+
+    <TextView
+        android:id="@+id/chipMes"
+        style="@style/Chip.Rol"
+        android:layout_marginStart="8dp"
+        android:text="@string/historial_mes" />
+</LinearLayout>

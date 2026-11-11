@@ -85,6 +85,15 @@ public final class ValidacionAdmin {
         return texto == null || texto.trim().isEmpty();
     }
 
+    /** Nombre del restaurante: de 2 a 60 caracteres sin contar espacios al inicio y al final. */
+    public static void validarNombreRestaurante(String nombre) {
+        int largo = nombre == null ? 0 : nombre.trim().length();
+        if (largo < Constantes.MIN_LONGITUD_NOMBRE_RESTAURANTE || largo > Constantes.MAX_LONGITUD_NOMBRE_RESTAURANTE) {
+            throw invalido("Nombre del restaurante (" + Constantes.MIN_LONGITUD_NOMBRE_RESTAURANTE + " a "
+                    + Constantes.MAX_LONGITUD_NOMBRE_RESTAURANTE + " caracteres)");
+        }
+    }
+
     private static ErrorNegocioException invalido(String campo) {
         return new ErrorNegocioException(ErrorApp.DATOS_INVALIDOS, campo);
     }

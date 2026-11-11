@@ -21,6 +21,8 @@ public class CarritoViewModel extends ViewModel {
     private final ConfirmarPedido confirmarPedido;
 
     private final MutableLiveData<Boolean> confirmando = new MutableLiveData<>(false);
+    /** "¿Cuándo quieres tus bebidas?": por defecto, antes de la comida. */
+    private final MutableLiveData<Boolean> bebidasConLaComida = new MutableLiveData<>(false);
     private final MutableLiveData<Evento<String>> error = new MutableLiveData<>();
     private final MutableLiveData<Evento<PedidoConfirmado>> confirmado = new MutableLiveData<>();
 
@@ -32,6 +34,11 @@ public class CarritoViewModel extends ViewModel {
 
     public LiveData<List<CarritoItemEntity>> getItems() { return carrito.getItems(); }
     public LiveData<Boolean> getConfirmando() { return confirmando; }
+    public LiveData<Boolean> getBebidasConLaComida() { return bebidasConLaComida; }
+
+    public void elegirBebidasConLaComida(boolean conLaComida) {
+        bebidasConLaComida.setValue(conLaComida);
+    }
     public LiveData<Evento<String>> getError() { return error; }
     public LiveData<Evento<PedidoConfirmado>> getConfirmado() { return confirmado; }
 
@@ -48,7 +55,7 @@ public class CarritoViewModel extends ViewModel {
             return;
         }
         confirmando.setValue(true);
-        confirmarPedido.ejecutar(r -> {
+        confirmarPedido.ejecutar(Boolean.TRUE.equals(bebidasConLaComida.getValue()), r -> {
             confirmando.setValue(false);
             if (r.esExito()) {
                 confirmado.setValue(new Evento<>(r.getDato()));

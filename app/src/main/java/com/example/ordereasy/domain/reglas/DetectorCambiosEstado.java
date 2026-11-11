@@ -43,7 +43,9 @@ public class DetectorCambiosEstado {
     }
 
     private static Aviso crearAviso(Orden orden) {
-        String numero = Formato.numeroOrden(orden.getNumero());
+        // "#128" o "#128 (primer tiempo)" cuando el pedido se dividió por tiempos.
+        String numero = Formato.numeroOrden(orden.getNumero())
+                + (orden.getTiempo() == null ? "" : " (" + orden.getTiempo().getEtiqueta().toLowerCase(java.util.Locale.ROOT) + ")");
         switch (orden.getEstado()) {
             case COCINANDO:
                 String tiempo = orden.getMinutosEstimados() == null ? ""

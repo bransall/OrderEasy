@@ -11,6 +11,9 @@ public class ItemOrden {
     private long precioCentavos;
     private int cantidad;
     private long subtotalCentavos;
+    /** Categoría del producto al pedirlo: la cocina agrupa por ella y decide el tiempo del servicio. */
+    private String categoriaId;
+    private String categoriaNombre;
 
     public ItemOrden() {
     }
@@ -37,4 +40,10 @@ public class ItemOrden {
 
     public long getSubtotalCentavos() { return subtotalCentavos; }
     public void setSubtotalCentavos(long subtotalCentavos) { this.subtotalCentavos = subtotalCentavos; }
+
+    public String getCategoriaId() { return categoriaId; }
+    public void setCategoriaId(String categoriaId) { this.categoriaId = categoriaId; }
+
+    public String getCategoriaNombre() { return categoriaNombre; }
+    public void setCategoriaNombre(String categoriaNombre) { this.categoriaNombre = categoriaNombre; }
 }

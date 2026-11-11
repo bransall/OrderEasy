@@ -37,8 +37,8 @@ public class CarritoDaoTest {
 
     @Test
     public void guardaYDevuelveEnOrdenDeLlegada() {
-        dao.guardar(new CarritoItemEntity("p2", "Horchata", 300, 2, null, 20));
-        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10));
+        dao.guardar(new CarritoItemEntity("p2", "Horchata", 300, 2, null, 20, null, null));
+        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10, null, null));
 
         List<CarritoItemEntity> items = dao.obtenerTodos();
         assertEquals(2, items.size());
@@ -48,7 +48,7 @@ public class CarritoDaoTest {
 
     @Test
     public void actualizaCantidadYElimina() {
-        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10));
+        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10, null, null));
         dao.actualizarCantidad("p1", 4);
         assertEquals(4, dao.obtener("p1").cantidad);
 
@@ -58,8 +58,8 @@ public class CarritoDaoTest {
 
     @Test
     public void vaciarBorraTodo() {
-        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10));
-        dao.guardar(new CarritoItemEntity("p2", "Horchata", 300, 2, null, 20));
+        dao.guardar(new CarritoItemEntity("p1", "Casamiento", 625, 1, null, 10, null, null));
+        dao.guardar(new CarritoItemEntity("p2", "Horchata", 300, 2, null, 20, null, null));
         dao.vaciar();
         assertEquals(0, dao.obtenerTodos().size());
     }

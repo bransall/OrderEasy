@@ -101,12 +101,14 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------- mesas
     // Cualquiera con sesión ve si una mesa está libre. El cliente solo puede ocupar una
-    // mesa libre o abandonada, marcar que su visita ya pidió y liberar la suya al terminar.
+    // mesa libre o abandonada, marcar que su visita ya pidió y liberar la suya al terminar
+    // sin consumo. Con consumo, la libera el mesero (o el admin) al cobrar.
 
     match /mesas/{mesaId} {
       allow read: if autenticado();
       allow create: if esAdmin() && mesaNuevaValida();
-      allow update: if clienteOcupa() || clienteMarcaPedidos() || clienteLibera() || esAdmin();
+      allow update: if clienteOcupa() || clienteMarcaPedidos() || clienteLibera() || meseroLiberaAlCobrar()
+                    || esAdmin();
       allow delete: if esAdmin() && resource.data.estado == 'LIBRE';
 
       function mesaNuevaValida() {
@@ -147,20 +149,32 @@ service cloud.firestore {
         return visita.clienteUid == uid() && visita.estado == 'ACTIVA';
       }
 
-      // TerminarVisita: la mesa queda libre y la visita del cliente queda terminada.
-      function clienteLibera() {
+      function quedaLibre() {
         let d = request.resource.data;
-        return esCliente()
-            && cambiaSolo(['estado', 'visitaActivaId', 'ocupadaDesde', 'tienePedidos'])
+        return cambiaSolo(['estado', 'visitaActivaId', 'ocupadaDesde', 'tienePedidos'])
             && d.estado == 'LIBRE' && d.visitaActivaId == null
             && d.ocupadaDesde == null && d.tienePedidos == false
-            && resource.data.visitaActivaId != null
+            && resource.data.visitaActivaId != null;
+      }
+
+      // TerminarVisita (sin consumo): la mesa queda libre y la visita del cliente queda cancelada.
+      function clienteLibera() {
+        return esCliente()
+            && quedaLibre()
             && visitaTerminadaPorElCliente(get(ruta('visitas', resource.data.visitaActivaId)).data,
                                            getAfter(ruta('visitas', resource.data.visitaActivaId)).data);
       }
 
       function visitaTerminadaPorElCliente(antes, despues) {
-        return antes.clienteUid == uid() && despues.estado in ['CERRADA', 'CANCELADA'];
+        return antes.clienteUid == uid() && despues.estado == 'CANCELADA';
+      }
+
+      // Cobrar cuenta: la visita pasa de CUENTA_PEDIDA a CERRADA (cobrada) en la misma transacción.
+      function meseroLiberaAlCobrar() {
+        return quedaLibre()
+            && get(ruta('visitas', resource.data.visitaActivaId)).data.estado == 'CUENTA_PEDIDA'
+            && getAfter(ruta('visitas', resource.data.visitaActivaId)).data.estado == 'CERRADA'
+            && esMesero();
       }
     }
 
@@ -210,11 +224,17 @@ service cloud.firestore {
 
     // --------------------------------------------------------------- visitas
     // Estancia de un cliente en una mesa. El cliente ve y modifica solo la suya.
+    // El mesero (y el admin) la ven para cobrarla. consumoCentavos lo sube el mesero al entregar
+    // cada orden: así el cliente no puede irse "sin consumo" si ya se le entregó algo.
+    //
+    //   ACTIVA ──Terminar visita (sin consumo)──▶ CANCELADA      (cliente)
+    //   ACTIVA ──Pedir la cuenta──▶ CUENTA_PEDIDA ──Cobrar──▶ CERRADA   (cliente / mesero)
 
     match /visitas/{visitaId} {
-      allow read: if (autenticado() && resource.data.clienteUid == uid()) || esAdmin();
+      allow read: if (autenticado() && resource.data.clienteUid == uid()) || esMesero();
       allow create: if esCliente() && visitaNuevaValida();
-      allow update: if clienteSumaOrden() || clienteTermina() || clienteCancelaAbandonada() || esAdmin();
+      allow update: if clienteSumaOrden() || clienteTermina() || clientePideCuenta()
+                    || clienteCancelaAbandonada() || meseroSumaConsumo() || meseroCobra() || esAdmin();
       allow delete: if false;
 
       // RegistrarLlegada: aquí se verifica el CÓDIGO DE LA MESA contra codigosMesa,
@@ -222,10 +242,17 @@ service cloud.firestore {
       function visitaNuevaValida() {
         let d = request.resource.data;
         return d.keys().hasOnly(['mesaId', 'mesaNumero', 'clienteUid', 'codigoUsado',
-                                 'horaEntrada', 'horaSalida', 'estado', 'cantidadOrdenes'])
+                                 'horaEntrada', 'horaSalida', 'estado', 'cantidadOrdenes',
+                                 'consumoCentavos', 'horaCuenta', 'totalCobradoCentavos',
+                                 'formaPago', 'cobradoPor'])
             && d.clienteUid == uid()
             && d.estado == 'ACTIVA'
             && d.cantidadOrdenes == 0
+            && d.get('consumoCentavos', 0) == 0
+            && d.get('horaCuenta', null) == null
+            && d.get('totalCobradoCentavos', null) == null
+            && d.get('formaPago', null) == null
+            && d.get('cobradoPor', null) == null
             && d.horaEntrada == request.time
             && d.horaSalida == null
             && d.mesaNumero is int
@@ -234,23 +261,60 @@ service cloud.firestore {
             && getAfter(ruta('mesas', d.mesaId)).data.visitaActivaId == visitaId;
       }
 
-      // ConfirmarPedido: suma exactamente 1 orden.
+      // ConfirmarPedido: suma las órdenes del pedido (1 a 3: una por tiempo de servicio).
       function clienteSumaOrden() {
         return esCliente()
             && resource.data.clienteUid == uid()
             && resource.data.estado == 'ACTIVA'
             && cambiaSolo(['cantidadOrdenes'])
-            && request.resource.data.cantidadOrdenes == resource.data.cantidadOrdenes + 1;
+            && request.resource.data.cantidadOrdenes > resource.data.cantidadOrdenes
+            && request.resource.data.cantidadOrdenes <= resource.data.cantidadOrdenes + 3;
       }
 
-      // TerminarVisita.
+      // TerminarVisita: solo si no se le ha entregado nada (sin consumo, no pasa por caja).
       function clienteTermina() {
         return esCliente()
             && resource.data.clienteUid == uid()
             && resource.data.estado == 'ACTIVA'
+            && resource.data.get('consumoCentavos', 0) == 0
             && cambiaSolo(['estado', 'horaSalida'])
-            && request.resource.data.estado in ['CERRADA', 'CANCELADA']
+            && request.resource.data.estado == 'CANCELADA'
             && request.resource.data.horaSalida == request.time;
+      }
+
+      // PedirCuenta: con consumo; ya no puede pedir más y espera a que le cobren.
+      function clientePideCuenta() {
+        return esCliente()
+            && resource.data.clienteUid == uid()
+            && resource.data.estado == 'ACTIVA'
+            && resource.data.get('consumoCentavos', 0) > 0
+            && cambiaSolo(['estado', 'horaCuenta'])
+            && request.resource.data.estado == 'CUENTA_PEDIDA'
+            && request.resource.data.horaCuenta == request.time;
+      }
+
+      // Marcar como entregada: el consumo sube (la regla de órdenes comprueba que sea el total exacto).
+      function meseroSumaConsumo() {
+        return resource.data.estado in ['ACTIVA', 'CUENTA_PEDIDA']
+            && cambiaSolo(['consumoCentavos'])
+            && request.resource.data.consumoCentavos is int
+            && request.resource.data.consumoCentavos > resource.data.get('consumoCentavos', 0)
+            && esMesero();
+      }
+
+      // Cobrar cuenta: se cobra exactamente el consumo, con forma de pago y quién cobró.
+      // (El admin además puede cobrar una visita ACTIVA: lo cubre esAdmin().)
+      function meseroCobra() {
+        let d = request.resource.data;
+        return resource.data.estado == 'CUENTA_PEDIDA'
+            && cambiaSolo(['estado', 'horaSalida', 'formaPago', 'totalCobradoCentavos', 'cobradoPor'])
+            && d.estado == 'CERRADA'
+            && d.horaSalida == request.time
+            && d.formaPago in ['EFECTIVO', 'TARJETA']
+            && d.totalCobradoCentavos == resource.data.get('consumoCentavos', 0)
+            && d.totalCobradoCentavos > 0
+            && d.cobradoPor == uid()
+            && esMesero();
       }
 
       // Otro cliente ocupa una mesa abandonada y cancela la visita anterior (sin pedidos).
@@ -288,14 +352,17 @@ service cloud.firestore {
         return m is int && m >= 1 && m <= 180;
       }
 
-      // ConfirmarPedido. Limitación conocida: sin servidor propio, las reglas no pueden
-      // recorrer los items para recalcular el total (se documenta en el informe).
+      // ConfirmarPedido. Un pedido se divide en 1 a 3 órdenes (primer tiempo, plato fuerte y
+      // postre), creadas en la misma transacción con números seguidos del contador.
+      // Limitación conocida: sin servidor propio, las reglas no pueden recorrer los items para
+      // recalcular el total (se documenta en el informe).
       function ordenNuevaValida() {
         let d = request.resource.data;
         return d.keys().hasOnly(['numero', 'visitaId', 'clienteUid', 'mesaNumero', 'items',
                                  'totalCentavos', 'estado', 'minutosEstimados', 'horaCreacion',
                                  'horaInicioPreparacion', 'horaLista', 'horaEntrega',
-                                 'cocineroUid', 'meseroUid'])
+                                 'cocineroUid', 'meseroUid', 'tiempo'])
+            && (d.get('tiempo', null) == null || d.tiempo in ['PRIMERO', 'FUERTE', 'POSTRE'])
             && d.clienteUid == uid()
             && d.estado == 'RECIBIDA'
             && d.horaCreacion == request.time
@@ -304,19 +371,26 @@ service cloud.firestore {
             && d.cocineroUid == null && d.meseroUid == null
             && d.items is list && d.items.size() > 0 && d.items.size() <= 50
             && d.totalCentavos is int && d.totalCentavos > 0
-            && d.numero == getAfter(ruta('contadores', 'ordenes')).data.ultimoNumero
+            && d.numero > ultimoNumeroAntes()
+            && d.numero <= getAfter(ruta('contadores', 'ordenes')).data.ultimoNumero
             && visitaPermitePedir(get(ruta('visitas', d.visitaId)).data,
                                   getAfter(ruta('visitas', d.visitaId)).data, d);
+      }
+
+      function ultimoNumeroAntes() {
+        return exists(ruta('contadores', 'ordenes'))
+            ? get(ruta('contadores', 'ordenes')).data.ultimoNumero : 0;
       }
 
       function visitaPermitePedir(antes, despues, orden) {
         return antes.clienteUid == uid()
             && antes.estado == 'ACTIVA'
             && antes.mesaNumero == orden.mesaNumero
-            && despues.cantidadOrdenes == antes.cantidadOrdenes + 1;
+            && despues.cantidadOrdenes > antes.cantidadOrdenes
+            && despues.cantidadOrdenes <= antes.cantidadOrdenes + 3;
       }
 
-      // TerminarVisita: el cliente cancela sus órdenes RECIBIDAS al cerrar la visita.
+      // TerminarVisita y PedirCuenta: el cliente cancela sus órdenes RECIBIDAS (no se preparan ni se cobran).
       function clienteCancela() {
         return esCliente()
             && resource.data.clienteUid == uid()
@@ -326,7 +400,7 @@ service cloud.firestore {
             && getAfter(ruta('visitas', resource.data.visitaId)).data.estado != 'ACTIVA';
       }
 
-      // Liberar mesa (admin): igual que el cliente, al cerrar la visita.
+      // Liberar mesa o cobrar (admin): igual que el cliente, al cerrar la visita.
       function adminCancela() {
         return resource.data.estado == 'RECIBIDA'
             && request.resource.data.estado == 'CANCELADA'
@@ -366,7 +440,8 @@ service cloud.firestore {
             && esCocina();
       }
 
-      // Mesero: Marcar como entregada.
+      // Mesero: Marcar como entregada. En la misma transacción el total de la orden se suma al
+      // consumo de la visita (salvo datos viejos cuya visita ya se cerró).
       function meseroEntrega() {
         let d = request.resource.data;
         return resource.data.estado == 'LISTA'
@@ -374,12 +449,37 @@ service cloud.firestore {
             && cambiaSolo(['estado', 'horaEntrega', 'meseroUid'])
             && d.horaEntrega == request.time
             && d.meseroUid == uid()
+            && consumoSumado(get(ruta('visitas', resource.data.visitaId)).data,
+                             getAfter(ruta('visitas', resource.data.visitaId)).data)
             && esMesero();
+      }
+
+      function consumoSumado(antes, despues) {
+        return antes.estado in ['CERRADA', 'CANCELADA']
+            || despues.get('consumoCentavos', 0)
+               == antes.get('consumoCentavos', 0) + resource.data.totalCentavos;
       }
     }
 
+    // ---------------------------------------------------------- configuracion
+    // configuracion/restaurante: el nombre del restaurante que ve el cliente ("Bienvenido a ...").
+    // Lo puede leer cualquiera (se muestra antes de escanear el QR y no tiene nada privado);
+    // solo el admin lo cambia.
+
+    match /configuracion/{documento} {
+      allow read: if documento == 'restaurante';
+      allow create, update: if documento == 'restaurante'
+                            && request.resource.data.keys().hasOnly(['nombre'])
+                            && request.resource.data.nombre is string
+                            && request.resource.data.nombre.trim().size() >= 2
+                            && request.resource.data.nombre.size() <= 60
+                            && esAdmin();
+      allow delete: if false;
+    }
+
     // ------------------------------------------------------------- contadores
-    // contadores/ordenes guarda el último número de orden (#128). Solo puede subir de 1 en 1.
+    // contadores/ordenes guarda el último número de orden (#128). Sube de 1 a 3 por pedido
+    // (una orden por tiempo de servicio).
 
     match /contadores/{contadorId} {
       allow read: if autenticado();
@@ -387,7 +487,9 @@ service cloud.firestore {
                             && esCliente()
                             && request.resource.data.keys().hasOnly(['ultimoNumero'])
                             && request.resource.data.ultimoNumero
-                               == (resource == null ? 0 : resource.data.ultimoNumero) + 1;
+                               > (resource == null ? 0 : resource.data.ultimoNumero)
+                            && request.resource.data.ultimoNumero
+                               <= (resource == null ? 0 : resource.data.ultimoNumero) + 3;
     }
 
     // Todo lo demás está prohibido.

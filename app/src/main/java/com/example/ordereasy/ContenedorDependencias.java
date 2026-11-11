@@ -8,6 +8,9 @@ import com.example.ordereasy.data.remote.AuthRemote;
 import com.example.ordereasy.data.remote.CloudinaryRemote;
 import com.example.ordereasy.data.remote.MenuRemote;
 import com.example.ordereasy.data.remote.MesaRemote;
+import com.example.ordereasy.session.PreferenciasRestaurante;
+import com.example.ordereasy.data.repository.RestauranteRepository;
+import com.example.ordereasy.data.remote.ConfiguracionRemote;
 import com.example.ordereasy.data.remote.OrdenRemote;
 import com.example.ordereasy.data.remote.UsuarioRemote;
 import com.example.ordereasy.data.remote.VisitaRemote;
@@ -23,6 +26,7 @@ import com.example.ordereasy.data.repository.VisitaRepository;
 import com.example.ordereasy.domain.usecase.admin.CargarDatosIniciales;
 import com.example.ordereasy.domain.usecase.admin.GestionarMesas;
 import com.example.ordereasy.domain.usecase.admin.GestionarProductos;
+import com.example.ordereasy.domain.usecase.admin.GestionarRestaurante;
 import com.example.ordereasy.domain.usecase.admin.GestionarUsuarios;
 import com.example.ordereasy.domain.usecase.admin.ObtenerHistorial;
 import com.example.ordereasy.domain.usecase.admin.ObtenerResumenDelDia;
@@ -31,12 +35,16 @@ import com.example.ordereasy.domain.usecase.cliente.ConsultarMesa;
 import com.example.ordereasy.domain.usecase.cliente.ObtenerMenu;
 import com.example.ordereasy.domain.usecase.cliente.RegistrarLlegada;
 import com.example.ordereasy.domain.usecase.cliente.SeguirOrdenes;
+import com.example.ordereasy.domain.usecase.cliente.ObtenerNombreRestaurante;
+import com.example.ordereasy.domain.usecase.cliente.PedirCuenta;
 import com.example.ordereasy.domain.usecase.cliente.TerminarVisita;
 import com.example.ordereasy.domain.usecase.cocina.ActualizarTiempoEstimado;
 import com.example.ordereasy.domain.usecase.cocina.IniciarPreparacion;
 import com.example.ordereasy.domain.usecase.cocina.MarcarLista;
 import com.example.ordereasy.domain.usecase.cocina.ObtenerOrdenesActivas;
+import com.example.ordereasy.domain.usecase.mesero.CobrarCuenta;
 import com.example.ordereasy.domain.usecase.mesero.MarcarEntregada;
+import com.example.ordereasy.domain.usecase.mesero.ObtenerCuentasPorCobrar;
 import com.example.ordereasy.domain.usecase.mesero.ObtenerOrdenesListas;
 import com.example.ordereasy.domain.usecase.personal.CerrarSesion;
 import com.example.ordereasy.domain.usecase.personal.IniciarSesion;
@@ -62,6 +70,7 @@ public class ContenedorDependencias {
     private final VisitaRepository visitaRepository;
     private final OrdenRepository ordenRepository;
     private final CarritoRepository carritoRepository;
+    private final RestauranteRepository restauranteRepository;
     private final SesionCliente sesionCliente;
     private final SesionPersonal sesionPersonal;
 
@@ -72,6 +81,8 @@ public class ContenedorDependencias {
     private final ConfirmarPedido confirmarPedido;
     private final SeguirOrdenes seguirOrdenes;
     private final TerminarVisita terminarVisita;
+    private final ObtenerNombreRestaurante obtenerNombreRestaurante;
+    private final PedirCuenta pedirCuenta;
 
     // Casos de uso del personal
     private final IniciarSesion iniciarSesion;
@@ -84,6 +95,8 @@ public class ContenedorDependencias {
     private final MarcarLista marcarLista;
     private final ObtenerOrdenesListas obtenerOrdenesListas;
     private final MarcarEntregada marcarEntregada;
+    private final ObtenerCuentasPorCobrar obtenerCuentasPorCobrar;
+    private final CobrarCuenta cobrarCuenta;
 
     // Casos de uso de administración
     private final ObtenerResumenDelDia obtenerResumenDelDia;
@@ -92,6 +105,7 @@ public class ContenedorDependencias {
     private final GestionarUsuarios gestionarUsuarios;
     private final ObtenerHistorial obtenerHistorial;
     private final CargarDatosIniciales cargarDatosIniciales;
+    private final GestionarRestaurante gestionarRestaurante;
 
     public ContenedorDependencias(Context context) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -112,6 +126,9 @@ public class ContenedorDependencias {
                 Ejecutores.disco(), Ejecutores.principal());
         sesionCliente = new SesionCliente(context);
         sesionPersonal = new SesionPersonal(context);
+        restauranteRepository = new RestauranteRepository(new ConfiguracionRemote(db),
+                new PreferenciasRestaurante(context));
+        obtenerNombreRestaurante = new ObtenerNombreRestaurante(restauranteRepository);
 
         consultarMesa = new ConsultarMesa(authRepository, mesaRepository);
         registrarLlegada = new RegistrarLlegada(authRepository, visitaRepository, sesionCliente, carritoRepository);
@@ -121,6 +138,8 @@ public class ContenedorDependencias {
                 carritoRepository);
         terminarVisita = new TerminarVisita(authRepository, ordenRepository, visitaRepository, sesionCliente,
                 carritoRepository);
+
+        pedirCuenta = new PedirCuenta(authRepository, ordenRepository, visitaRepository, sesionCliente);
 
         SesionDePersonal sesionDePersonal = new SesionDePersonal(authRepository, sesionPersonal);
         iniciarSesion = new IniciarSesion(authRepository, usuarioRepository, sesionPersonal);
@@ -133,17 +152,20 @@ public class ContenedorDependencias {
         marcarLista = new MarcarLista(ordenRepository, sesionDePersonal);
         obtenerOrdenesListas = new ObtenerOrdenesListas(ordenRepository);
         marcarEntregada = new MarcarEntregada(ordenRepository, sesionDePersonal);
+        obtenerCuentasPorCobrar = new ObtenerCuentasPorCobrar(visitaRepository);
+        cobrarCuenta = new CobrarCuenta(visitaRepository, ordenRepository, sesionDePersonal);
 
         ImagenRepository imagenRepository = new ImagenRepository(context.getContentResolver(),
                 new CloudinaryRemote(), Ejecutores.red(), Ejecutores.principal());
         boolean esVersionDeDesarrollo =
                 (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-        obtenerResumenDelDia = new ObtenerResumenDelDia(ordenRepository, mesaRepository, sesionPersonal);
+        obtenerResumenDelDia = new ObtenerResumenDelDia(ordenRepository, mesaRepository, visitaRepository, sesionPersonal);
         gestionarProductos = new GestionarProductos(menuRepository, ordenRepository, imagenRepository,
                 sesionDePersonal);
         gestionarMesas = new GestionarMesas(mesaRepository, visitaRepository, ordenRepository, sesionDePersonal);
         gestionarUsuarios = new GestionarUsuarios(authRepository, usuarioRepository, sesionDePersonal);
         obtenerHistorial = new ObtenerHistorial(ordenRepository, sesionDePersonal);
+        gestionarRestaurante = new GestionarRestaurante(restauranteRepository, sesionDePersonal);
         cargarDatosIniciales = new CargarDatosIniciales(new CargaInicialRepository(db), sesionDePersonal,
                 esVersionDeDesarrollo);
     }
@@ -164,6 +186,8 @@ public class ContenedorDependencias {
     public ConfirmarPedido getConfirmarPedido() { return confirmarPedido; }
     public SeguirOrdenes getSeguirOrdenes() { return seguirOrdenes; }
     public TerminarVisita getTerminarVisita() { return terminarVisita; }
+    public ObtenerNombreRestaurante getObtenerNombreRestaurante() { return obtenerNombreRestaurante; }
+    public PedirCuenta getPedirCuenta() { return pedirCuenta; }
 
     public IniciarSesion getIniciarSesion() { return iniciarSesion; }
     public RestaurarSesion getRestaurarSesion() { return restaurarSesion; }
@@ -175,11 +199,14 @@ public class ContenedorDependencias {
     public MarcarLista getMarcarLista() { return marcarLista; }
     public ObtenerOrdenesListas getObtenerOrdenesListas() { return obtenerOrdenesListas; }
     public MarcarEntregada getMarcarEntregada() { return marcarEntregada; }
+    public ObtenerCuentasPorCobrar getObtenerCuentasPorCobrar() { return obtenerCuentasPorCobrar; }
+    public CobrarCuenta getCobrarCuenta() { return cobrarCuenta; }
 
     public ObtenerResumenDelDia getObtenerResumenDelDia() { return obtenerResumenDelDia; }
     public GestionarProductos getGestionarProductos() { return gestionarProductos; }
     public GestionarMesas getGestionarMesas() { return gestionarMesas; }
     public GestionarUsuarios getGestionarUsuarios() { return gestionarUsuarios; }
     public ObtenerHistorial getObtenerHistorial() { return obtenerHistorial; }
+    public GestionarRestaurante getGestionarRestaurante() { return gestionarRestaurante; }
     public CargarDatosIniciales getCargarDatosIniciales() { return cargarDatosIniciales; }
 }

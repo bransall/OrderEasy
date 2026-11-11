@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.ordereasy.R;
 import com.example.ordereasy.data.model.Orden;
 import com.example.ordereasy.databinding.ItemOrdenListaBinding;
+import com.example.ordereasy.ui.comun.Tiempos;
 import com.example.ordereasy.domain.usecase.mesero.ObtenerOrdenesListas;
 
 import java.util.Objects;
@@ -51,6 +52,7 @@ class OrdenListaAdapter extends ListAdapter<Orden, OrdenListaAdapter.Fila> {
         fila.vista.mesa.setText(fila.itemView.getContext().getString(R.string.mesa_numero, o.getMesaNumero()));
         fila.vista.espera.setText(ObtenerOrdenesListas.textoEspera(o, System.currentTimeMillis()));
         fila.vista.resumen.setText(o.resumenItems());
+        Tiempos.pintarEtiqueta(fila.vista.etiquetaTiempo, o.getTiempo());
         fila.itemView.setOnClickListener(v -> alElegir.orden(o));
     }
 

@@ -7,7 +7,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 /** Base de datos local de la app. Por ahora solo contiene el carrito. */
-@Database(entities = {CarritoItemEntity.class}, version = 1, exportSchema = false)
+@Database(entities = {CarritoItemEntity.class}, version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static final String NOMBRE = "ordereasy.db";
@@ -20,7 +20,11 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (instancia == null) {
                     instancia = Room.databaseBuilder(context.getApplicationContext(),
-                            AppDatabase.class, NOMBRE).build();
+                            AppDatabase.class, NOMBRE)
+                            // Versión 2 agregó la categoría al carrito. El carrito es temporal:
+                            // al actualizar la app se vacía en lugar de migrarlo.
+                            .fallbackToDestructiveMigration(true)
+                            .build();
                 }
             }
         }

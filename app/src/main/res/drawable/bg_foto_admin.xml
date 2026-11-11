@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recuadro "Subir foto": borde punteado del color del admin. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/admin_8" />
+    <corners android:radius="12dp" />
+    <stroke android:width="1.5dp" android:color="@color/modulo_admin"
+        android:dashWidth="6dp" android:dashGap="4dp" />
+</shape>

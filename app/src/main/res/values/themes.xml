@@ -16,4 +16,15 @@
     </style>
 
     <style name="Theme.OrderEasy" parent="Base.Theme.OrderEasy" />
+
+    <!--
+        Pantalla de apertura (splash): el logo sobre blanco mientras la app arranca y, si hay una
+        sesión guardada, mientras se comprueba. Usa la librería core-splashscreen para que se vea
+        igual desde Android 7 hasta Android 12+. Al terminar, la app pasa a Theme.OrderEasy.
+    -->
+    <style name="Theme.OrderEasy.Apertura" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.OrderEasy</item>
+    </style>
 </resources>

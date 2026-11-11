@@ -7,25 +7,42 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.ordereasy.ContenedorDependencias;
 import com.example.ordereasy.OrderEasyApp;
+import com.example.ordereasy.data.model.Orden;
+import com.example.ordereasy.data.model.Visita;
 import com.example.ordereasy.domain.usecase.admin.CargarDatosIniciales;
 import com.example.ordereasy.domain.usecase.admin.ObtenerResumenDelDia;
+import com.example.ordereasy.domain.usecase.admin.ResumenDia;
 import com.example.ordereasy.domain.usecase.personal.CerrarSesion;
 import com.example.ordereasy.ui.comun.Evento;
 import com.example.ordereasy.util.Formato;
+import com.example.ordereasy.util.Resultado;
 
-/** Estado del "Panel principal" del admin. */
+import java.util.Date;
+import java.util.List;
+
+/**
+ * Estado del "Panel principal" del admin. Las mesas, las órdenes y los cobros del día llegan en
+ * tiempo real: una orden nueva o una entrega cambia las tarjetas al momento.
+ */
 public class PanelAdminViewModel extends ViewModel {
 
     private final ObtenerResumenDelDia resumen;
     private final CargarDatosIniciales cargarDatos;
     private final CerrarSesion cerrarSesion;
 
-    private final MutableLiveData<String> ordenesHoy = new MutableLiveData<>();
-    private final MutableLiveData<String> ingresosHoy = new MutableLiveData<>();
+    private final MediatorLiveData<ResumenDia> totales = new MediatorLiveData<>();
     private final LiveData<String> mesasOcupadas;
     private final MutableLiveData<Boolean> cargandoDatos = new MutableLiveData<>(false);
     private final MutableLiveData<Evento<String>> mensaje = new MutableLiveData<>();
     private final MutableLiveData<Evento<Boolean>> datosCargados = new MutableLiveData<>();
+
+    /** Día que se está escuchando y sus dos consultas (se cambian al pasar la medianoche). */
+    private Date diaEscuchado;
+    private LiveData<Resultado<List<Orden>>> ordenesDelDia;
+    private LiveData<Resultado<List<Visita>>> visitasDelDia;
+    private List<Orden> ultimasOrdenes;
+    private List<Visita> ultimasVisitas;
+    private String ultimoError;
 
     public PanelAdminViewModel() {
         ContenedorDependencias c = OrderEasyApp.getInstancia().getContenedor();
@@ -40,27 +57,70 @@ public class PanelAdminViewModel extends ViewModel {
             }
         });
         mesasOcupadas = mesas;
+        actualizarTotales();
     }
 
     public String getSaludo() { return resumen.saludo(); }
-    public LiveData<String> getOrdenesHoy() { return ordenesHoy; }
-    public LiveData<String> getIngresosHoy() { return ingresosHoy; }
+    /** Órdenes hoy, ingresos hoy y cobros por forma de pago. */
+    public LiveData<ResumenDia> getTotales() { return totales; }
     public LiveData<String> getMesasOcupadas() { return mesasOcupadas; }
     public boolean puedeCargarDatos() { return cargarDatos.estaHabilitada(); }
     public LiveData<Boolean> getCargandoDatos() { return cargandoDatos; }
     public LiveData<Evento<String>> getMensaje() { return mensaje; }
     public LiveData<Evento<Boolean>> getDatosCargados() { return datosCargados; }
 
-    /** Se llama cada vez que el panel se muestra, para tener los totales al día. */
+    /** "$12.50" */
+    public static String precio(long centavos) {
+        return Formato.precio(centavos);
+    }
+
+    /**
+     * Empieza a escuchar el día de hoy. Se llama al crear el panel y cada vez que se muestra:
+     * si ya pasó la medianoche, cambia al día nuevo; si no, no hace nada (la escucha sigue activa).
+     */
     public void actualizarTotales() {
-        resumen.cargarTotales(r -> {
+        Date hoy = ObtenerResumenDelDia.inicioDeHoy();
+        if (hoy.equals(diaEscuchado)) {
+            return;
+        }
+        if (ordenesDelDia != null) {
+            totales.removeSource(ordenesDelDia);
+            totales.removeSource(visitasDelDia);
+        }
+        diaEscuchado = hoy;
+        ultimasOrdenes = null;
+        ultimasVisitas = null;
+        ordenesDelDia = resumen.ordenesDesde(hoy);
+        visitasDelDia = resumen.visitasTerminadasDesde(hoy);
+        totales.addSource(ordenesDelDia, r -> {
             if (r.esExito()) {
-                ordenesHoy.setValue(String.valueOf(r.getDato().getOrdenesHoy()));
-                ingresosHoy.setValue(Formato.precio(r.getDato().getIngresosCentavos()));
+                ultimasOrdenes = r.getDato();
+                recalcular();
             } else {
-                mensaje.setValue(new Evento<>(r.getMensaje()));
+                avisarError(r.getMensaje());
             }
         });
+        totales.addSource(visitasDelDia, r -> {
+            if (r.esExito()) {
+                ultimasVisitas = r.getDato();
+                recalcular();
+            } else {
+                avisarError(r.getMensaje());
+            }
+        });
+    }
+
+    private void recalcular() {
+        ultimoError = null;
+        totales.setValue(ObtenerResumenDelDia.calcular(ultimasOrdenes, ultimasVisitas));
+    }
+
+    /** El mismo error de una escucha no se repite en cada cambio. */
+    private void avisarError(String texto) {
+        if (texto != null && !texto.equals(ultimoError)) {
+            ultimoError = texto;
+            mensaje.setValue(new Evento<>(texto));
+        }
     }
 
     public void cargarDatosDeEjemplo() {
@@ -72,7 +132,6 @@ public class PanelAdminViewModel extends ViewModel {
             cargandoDatos.setValue(false);
             if (r.esExito()) {
                 datosCargados.setValue(new Evento<>(true));
-                actualizarTotales();
             } else {
                 mensaje.setValue(new Evento<>(r.getMensaje()));
             }

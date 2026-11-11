@@ -22,7 +22,8 @@ import com.google.android.material.snackbar.Snackbar;
 
 /**
  * Figma: "Órdenes listas para entregar" (mesero). Una orden aparece aquí en cuanto la cocina la
- * marca como lista; el teléfono vibra cuando llega una nueva.
+ * marca como lista; el teléfono vibra cuando llega una nueva. Arriba aparece el aviso
+ * "N mesas pidieron la cuenta", que lleva a Cuentas por cobrar.
  */
 public class OrdenesListasActivity extends AppCompatActivity {
 
@@ -31,6 +32,7 @@ public class OrdenesListasActivity extends AppCompatActivity {
     private ActivityListaOrdenesBinding vista;
     private OrdenListaAdapter adaptador;
     private int cantidadAnterior = -1;
+    private int cuentasAnteriores = -1;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     /** Recalcula "Lista hace N min" cada 30 segundos. */
@@ -80,6 +82,21 @@ public class OrdenesListasActivity extends AppCompatActivity {
             adaptador.submitList(r.getDato());
             vista.contador.setText(ObtenerOrdenesListas.textoContador(r.getDato()));
             vista.textoVacio.setVisibility(cantidad == 0 ? View.VISIBLE : View.GONE);
+        });
+
+        vista.avisoCuentas.setOnClickListener(v -> startActivity(new Intent(this, CuentasPorCobrarActivity.class)));
+        modelo.getCuentas().observe(this, r -> {
+            if (!r.esExito()) {
+                return;
+            }
+            int cuentas = r.getDato().size();
+            if (cuentasAnteriores >= 0 && cuentas > cuentasAnteriores) {
+                vista.raiz.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            }
+            cuentasAnteriores = cuentas;
+            vista.avisoCuentas.setVisibility(cuentas > 0 ? View.VISIBLE : View.GONE);
+            vista.textoCuentas.setText(getResources().getQuantityString(R.plurals.mesero_cuentas_aviso,
+                    cuentas, cuentas));
         });
     }
 

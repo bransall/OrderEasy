@@ -8,12 +8,23 @@ aunque alguien modifique la app, Firestore rechaza lo que no cumpla las reglas.
 | Colección | Cliente (anónimo) | Cocina / Mesero | Admin |
 |---|---|---|---|
 | `usuarios` | — | Lee solo su perfil | Lee y edita todos; no puede desactivarse ni quitarse el rol |
-| `mesas` | Lee; ocupa con el código correcto (libre o abandonada); libera solo la suya | Lee | Todo; solo borra mesas libres |
+| `mesas` | Lee; ocupa con el código correcto (libre o abandonada); libera la suya solo sin consumo | Lee. Mesero: la libera al cobrar | Todo; solo borra mesas libres |
 | `codigosMesa` | — (las reglas lo leen para comparar el código) | — | Todo |
 | `categorias`, `productos` | Lee | Lee | Escribe (fotos solo de la cuenta de Cloudinary del restaurante) |
-| `visitas` | Crea la suya (verifica el código de la mesa); suma pedidos; la termina | — | Todo |
-| `ordenes` | Crea en su visita activa con el número siguiente; lee las suyas; cancela las RECIBIDAS al terminar | Cocina: RECIBIDA→COCINANDO (con minutos)→LISTA. Mesero: LISTA→ENTREGADA | Lee todo; cancela al liberar una mesa |
+| `visitas` | Crea la suya (verifica el código de la mesa); suma pedidos; la termina sin consumo o pide la cuenta con consumo | Mesero: lee; suma el consumo al entregar; cobra cuentas pedidas (exactamente el consumo, efectivo o tarjeta) | Todo (también cobra visitas que no pidieron la cuenta) |
+| `ordenes` | Crea en su visita activa de 1 a 3 órdenes por pedido (una por tiempo: primer tiempo, plato fuerte, postre) con números seguidos; lee las suyas; cancela las RECIBIDAS al terminar | Cocina: RECIBIDA→COCINANDO (con minutos)→LISTA. Mesero: LISTA→ENTREGADA | Lee todo; cancela al liberar una mesa |
+| `configuracion/restaurante` | Lee el nombre del restaurante (incluso sin sesión) | Lee | Cambia el nombre (2 a 60 caracteres) |
 | `contadores/ordenes` | Sube de 1 en 1 al crear su orden | — | — |
+
+**Cuenta y cobro.** `consumoCentavos` de la visita lo sube el mesero en la misma transacción en que
+entrega cada orden, y las reglas comprueban que sume exactamente el total de esa orden. Con
+consumo mayor que cero el cliente ya no puede "Terminar visita" (liberar la mesa sin pagar): debe
+pedir la cuenta, y la mesa la libera el mesero o el admin al cobrar.
+
+```
+ACTIVA ──Terminar visita (sin consumo)──▶ CANCELADA
+ACTIVA ──Pedir la cuenta──▶ CUENTA_PEDIDA ──Cobrar (efectivo/tarjeta)──▶ CERRADA
+```
 
 Un empleado con `activo = false` no puede leer ni escribir nada (salvo su propio perfil, para que
 el login le diga que está desactivado).

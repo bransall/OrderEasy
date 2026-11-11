@@ -11,8 +11,9 @@ import com.example.ordereasy.util.Resultado;
 import com.example.ordereasy.util.ResultadoCallback;
 
 /**
- * Seguimiento → "Terminar visita".
+ * Seguimiento → "Terminar visita" (solo SIN consumo; con consumo se usa {@link PedirCuenta}).
  * - Si alguna orden está COCINANDO o LISTA: no se permite (VISITA_NO_TERMINABLE).
+ * - Si ya se le entregó algo: hay que pedir la cuenta y pagar (VISITA_CON_CONSUMO).
  * - Si no: cancela las RECIBIDAS, cierra la visita y libera la mesa, todo en una transacción.
  * Al terminar se borran la visita y el carrito del teléfono.
  */
@@ -33,7 +34,7 @@ public class TerminarVisita {
         this.carrito = carrito;
     }
 
-    /** Devuelve cómo quedó la visita: CERRADA (se entregó algo) o CANCELADA (no se entregó nada). */
+    /** Devuelve cómo quedó la visita (CANCELADA: terminó sin consumo). */
     public void ejecutar(ResultadoCallback<EstadoVisita> callback) {
         String uid = auth.uidActual();
         if (!sesion.hayVisita() || uid == null) {

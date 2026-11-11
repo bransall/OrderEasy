@@ -6,6 +6,13 @@ public final class Constantes {
     private Constantes() {
     }
 
+    /**
+     * Hora en que empieza el día de operación del restaurante (jornada). Lo vendido después de
+     * medianoche y antes de esta hora cuenta en la jornada anterior: así "Ingresos hoy" no se
+     * reinicia a mitad del servicio de la noche.
+     */
+    public static final int HORA_INICIO_JORNADA = 5;
+
     // Colecciones de Firestore
     public static final String COL_USUARIOS = "usuarios";
     public static final String COL_MESAS = "mesas";
@@ -15,6 +22,11 @@ public final class Constantes {
     public static final String COL_VISITAS = "visitas";
     public static final String COL_ORDENES = "ordenes";
     public static final String COL_CONTADORES = "contadores";
+    /** configuracion/restaurante: datos del restaurante que ve el cliente (por ahora, su nombre). */
+    public static final String COL_CONFIGURACION = "configuracion";
+    public static final String DOC_RESTAURANTE = "restaurante";
+    public static final int MIN_LONGITUD_NOMBRE_RESTAURANTE = 2;
+    public static final int MAX_LONGITUD_NOMBRE_RESTAURANTE = 60;
 
     /** Documento contadores/ordenes, con el último número de orden asignado. */
     public static final String DOC_CONTADOR_ORDENES = "ordenes";

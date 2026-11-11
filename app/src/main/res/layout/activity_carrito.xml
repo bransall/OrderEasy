@@ -37,6 +37,59 @@
                 tools:itemCount="3"
                 tools:listitem="@layout/item_linea_carrito" />
 
+            <!-- Servicio por tiempos: cuándo salen las bebidas y en cuántos tiempos llega el pedido -->
+            <LinearLayout
+                android:id="@+id/tarjetaTiempos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_nota_cliente"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/seccionBebidas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Texto.Etiqueta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/carrito_bebidas_pregunta"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chipBebidasAntes"
+                            style="@style/Chip.Rol"
+                            android:text="@string/carrito_bebidas_antes" />
+
+                        <TextView
+                            android:id="@+id/chipBebidasConComida"
+                            style="@style/Chip.Rol"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/carrito_bebidas_con_comida" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textoTiempos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/texto_titulo"
+                    android:textSize="13sp"
+                    tools:text="Tu pedido llegará a la mesa en 3 tiempos: Primer tiempo → Plato fuerte → Postre." />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/filaTotal"
                 android:layout_width="match_parent"

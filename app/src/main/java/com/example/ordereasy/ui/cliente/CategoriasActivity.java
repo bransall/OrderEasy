@@ -12,6 +12,7 @@ import com.example.ordereasy.R;
 import com.example.ordereasy.databinding.ActivityMenuListaBinding;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
+import com.example.ordereasy.ui.comun.NombreRestaurante;
 import com.google.android.material.snackbar.Snackbar;
 
 /** Figma: "Menu - Categorías". Es la pantalla base del cliente durante su visita. */
@@ -28,6 +29,7 @@ public class CategoriasActivity extends AppCompatActivity {
         Bordes.aplicar(this, vista.raiz, vista.barra.getRoot());
         Encabezado.configurar(vista.barra, getString(R.string.menu_titulo), R.color.modulo_cliente, null, null);
 
+        NombreRestaurante.mostrarConMesa(this, vista.subtitulo);
         MenuViewModel modelo = new ViewModelProvider(this).get(MenuViewModel.class);
 
         CategoriaAdapter adaptador = new CategoriaAdapter(c -> {

@@ -1,6 +1,5 @@
 package com.example.ordereasy.domain.usecase.cliente;
 
-import com.example.ordereasy.data.enums.EstadoVisita;
 import com.example.ordereasy.data.model.Visita;
 import com.example.ordereasy.data.repository.AuthRepository;
 import com.example.ordereasy.data.repository.CarritoRepository;
@@ -90,7 +89,7 @@ public class RegistrarLlegada {
                 return;
             }
             Visita guardada = r.esExito() ? r.getDato() : null;
-            boolean sigueActiva = guardada != null && guardada.getEstado() == EstadoVisita.ACTIVA
+            boolean sigueActiva = guardada != null && guardada.getEstado() != null && !guardada.getEstado().esFinal()
                     && uid.equals(guardada.getClienteUid());
             if (!sigueActiva) {
                 // La visita guardada ya terminó o no es de esta sesión: se descarta.

@@ -29,6 +29,20 @@
             android:paddingEnd="56dp"
             android:paddingBottom="24dp">
 
+            <!-- "Estás en Pupusería La Ceiba" (solo si el admin configuró el nombre) -->
+            <TextView
+                android:id="@+id/textoRestaurante"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:gravity="center"
+                android:textColor="@color/modulo_cliente"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="Estás en Pupusería La Ceiba"
+                tools:visibility="visible" />
+
             <FrameLayout
                 android:id="@+id/btnEscanear"
                 android:layout_width="100dp"

@@ -23,11 +23,22 @@
         android:scaleType="fitCenter"
         android:src="@drawable/logo_easy_order" />
 
+    <!-- "Bienvenido a Pupusería La Ceiba" (nombre que configura el admin) -->
+    <TextView
+        android:id="@+id/textoBienvenida"
+        style="@style/Texto.Titulo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:text="@string/bienvenida_generica"
+        tools:text="Bienvenido a Pupusería La Ceiba" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnRegistrar"
         style="@style/Boton.Primario"
         android:layout_width="260dp"
-        android:layout_marginTop="40dp"
+        android:layout_marginTop="28dp"
         android:layout_marginBottom="80dp"
         android:text="@string/bienvenida_registrar"
         app:backgroundTint="@color/modulo_cliente" />

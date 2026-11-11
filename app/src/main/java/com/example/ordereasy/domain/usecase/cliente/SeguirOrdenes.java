@@ -3,7 +3,6 @@ package com.example.ordereasy.domain.usecase.cliente;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.example.ordereasy.data.enums.EstadoVisita;
 import com.example.ordereasy.data.model.Orden;
 import com.example.ordereasy.data.model.Visita;
 import com.example.ordereasy.data.repository.AuthRepository;
@@ -23,8 +22,9 @@ import java.util.List;
  * Uso en el ViewModel:
  * - observar {@link #ordenes()} y pasar cada lista por {@link DetectorCambiosEstado#procesar} para
  *   mostrar los avisos "se está preparando" y "está lista";
- * - observar {@link #visita()}: si deja de estar ACTIVA (el admin liberó la mesa u otro cliente
- *   ocupó una mesa abandonada), llamar a {@link #olvidarVisita()} y volver al inicio.
+ * - observar {@link #visita()}: con CUENTA_PEDIDA se muestra la espera del cobro; si termina
+ *   (se cobró, el admin liberó la mesa u otro cliente ocupó una mesa abandonada), llamar a
+ *   {@link #olvidarVisita()} y volver al inicio.
  */
 public class SeguirOrdenes {
 
@@ -72,13 +72,13 @@ public class SeguirOrdenes {
         return new DetectorCambiosEstado();
     }
 
-    /** True si la visita recibida ya no está activa (o fue borrada). */
+    /** True si la visita terminó (cobrada, cancelada o borrada). Con la cuenta pedida sigue abierta. */
     public static boolean visitaTerminada(Resultado<Visita> resultado) {
         if (resultado == null || !resultado.esExito()) {
             return false;
         }
         Visita visita = resultado.getDato();
-        return visita == null || visita.getEstado() != EstadoVisita.ACTIVA;
+        return visita == null || visita.getEstado() == null || visita.getEstado().esFinal();
     }
 
     /** Borra la visita y el carrito del teléfono cuando la visita terminó por fuera de la app. */

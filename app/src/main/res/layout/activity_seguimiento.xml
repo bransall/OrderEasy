@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Figma: "Seguimiento de la orden" + varias órdenes, "Pedir algo más" y "Terminar visita" -->
+<!-- Figma: "Seguimiento de la orden" + varias órdenes, "Pedir algo más", "Terminar visita" / "Pedir la cuenta" -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -139,10 +139,51 @@
                     tools:text="Total: $9.25" />
             </LinearLayout>
 
-            <TextView
+            <!-- Tu cuenta: lo entregado se cobra; lo pendiente se suma al entregarse -->
+            <LinearLayout
+                android:id="@+id/tarjetaCuenta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_tarjeta_10"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Texto.Etiqueta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/seguimiento_tu_cuenta"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/consumo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/texto_titulo"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="Consumo a pagar: $12.75" />
+
+                <TextView
+                    android:id="@+id/pendiente"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/texto_gris"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    tools:text="Por entregar: $4.00 (se suma cuando te lo entreguen)"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/nota"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_nota_cliente"
                 android:paddingStart="16dp"
                 android:paddingTop="14dp"
@@ -154,12 +195,53 @@
         </LinearLayout>
     </ScrollView>
 
+    <!-- Cuenta pedida: en lugar de los botones, el total y que un mesero pasará a cobrar -->
     <LinearLayout
+        android:id="@+id/avisoCuenta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="20dp"
+        android:background="@drawable/bg_nota_cliente"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tituloCuenta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/seguimiento_cuenta_pedida_titulo"
+            android:textColor="@color/modulo_cliente"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/totalCuenta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/texto_titulo"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            tools:text="Total a pagar: $12.75" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/seguimiento_cuenta_pedida"
+            android:textColor="@color/texto_titulo"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/filaBotones"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="20dp">
 
+        <!-- "Terminar visita" (sin consumo) o "Pedir la cuenta" (con consumo) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTerminar"
             style="@style/Boton.Contorno"

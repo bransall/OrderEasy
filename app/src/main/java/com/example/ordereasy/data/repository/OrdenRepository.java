@@ -4,6 +4,8 @@ import androidx.lifecycle.LiveData;
 
 import com.example.ordereasy.data.enums.EstadoOrden;
 import com.example.ordereasy.data.enums.EstadoVisita;
+import com.example.ordereasy.domain.reglas.ReglasTiempos;
+import com.example.ordereasy.data.enums.Tiempo;
 import com.example.ordereasy.data.enums.Rol;
 import com.example.ordereasy.data.model.ItemOrden;
 import com.example.ordereasy.data.model.Mesa;
@@ -62,19 +64,26 @@ public class OrdenRepository {
      * Transacción de ConfirmarPedido. En una sola operación:
      * 1. Comprueba que la visita siga ACTIVA, sea de este cliente y siga ocupando su mesa.
      * 2. Relee cada producto: si alguno se agotó o ya no existe, rechaza el pedido indicando cuál.
-     * 3. Arma la orden con los precios actuales y recalcula el total (no se usa el de la pantalla).
-     * 4. Asigna el siguiente número de orden con el contador.
-     * 5. Suma la orden a la visita y marca que la mesa ya tiene pedidos.
+     * 3. Arma las líneas con los precios actuales y las divide por tiempo de servicio
+     *    ({@link ReglasTiempos#dividir}): una orden para el primer tiempo, otra para el plato fuerte
+     *    y otra para el postre (solo las que tengan algo). Cada una recalcula su total.
+     * 4. Asigna números de orden seguidos con el contador (#128, #129...).
+     * 5. Suma las órdenes a la visita y marca que la mesa ya tiene pedidos.
+     *
+     * @param bebidasConLaComida si las bebidas salen con la comida (true) o antes (false)
+     * @return las órdenes creadas, en el orden en que se sirven
      */
     public void crearOrden(String visitaId, String clienteUid, List<LineaPedido> lineas,
-                           ResultadoCallback<Orden> callback) {
+                           boolean bebidasConLaComida, ResultadoCallback<List<Orden>> callback) {
         DocumentReference visitaRef = visitaRemote.visita(visitaId);
         DocumentReference contadorRef = remote.contador();
-        DocumentReference ordenRef = remote.nuevaOrden();
 
-        Task<Orden> tarea = remote.db().runTransaction(t -> {
+        Task<List<Orden>> tarea = remote.db().runTransaction(t -> {
             DocumentSnapshot visitaDoc = t.get(visitaRef);
             Visita visita = visitaDoc.exists() ? visitaDoc.toObject(Visita.class) : null;
+            if (visita != null && visita.getEstado() == EstadoVisita.CUENTA_PEDIDA) {
+                throw new ErrorNegocioException(ErrorApp.CUENTA_YA_PEDIDA);
+            }
             if (visita == null || visita.getEstado() != EstadoVisita.ACTIVA
                     || !clienteUid.equals(visita.getClienteUid())) {
                 throw new ErrorNegocioException(ErrorApp.VISITA_NO_ACTIVA);
@@ -99,29 +108,36 @@ public class OrdenRepository {
             List<ItemOrden> items = ReglasPedido.construirItems(lineas, productos);
 
             Long ultimo = contadorDoc.exists() ? contadorDoc.getLong(Constantes.CAMPO_ULTIMO_NUMERO) : null;
-            long numero = (ultimo == null ? 0 : ultimo) + 1;
+            long numero = ultimo == null ? 0 : ultimo;
 
-            Orden orden = new Orden();
-            orden.setNumero(numero);
-            orden.setVisitaId(visitaId);
-            orden.setClienteUid(clienteUid);
-            orden.setMesaNumero(visita.getMesaNumero());
-            orden.setItems(items);
-            orden.setTotalCentavos(Orden.calcularTotal(items));
-            orden.setEstado(EstadoOrden.RECIBIDA);
-            t.set(ordenRef, orden);
+            List<Orden> creadas = new ArrayList<>();
+            for (Map.Entry<Tiempo, List<ItemOrden>> porTiempo
+                    : ReglasTiempos.dividir(items, bebidasConLaComida).entrySet()) {
+                numero++;
+                DocumentReference ordenRef = remote.nuevaOrden();
+                Orden orden = new Orden();
+                orden.setNumero(numero);
+                orden.setVisitaId(visitaId);
+                orden.setClienteUid(clienteUid);
+                orden.setMesaNumero(visita.getMesaNumero());
+                orden.setTiempo(porTiempo.getKey());
+                orden.setItems(porTiempo.getValue());
+                orden.setTotalCentavos(Orden.calcularTotal(porTiempo.getValue()));
+                orden.setEstado(EstadoOrden.RECIBIDA);
+                t.set(ordenRef, orden);
+                orden.setId(ordenRef.getId());
+                creadas.add(orden);
+            }
 
             Map<String, Object> contador = new HashMap<>();
             contador.put(Constantes.CAMPO_ULTIMO_NUMERO, numero);
             t.set(contadorRef, contador);
 
-            t.update(visitaRef, "cantidadOrdenes", FieldValue.increment(1));
+            t.update(visitaRef, "cantidadOrdenes", FieldValue.increment(creadas.size()));
             if (!mesa.isTienePedidos()) {
                 t.update(mesaRef, "tienePedidos", true);
             }
-
-            orden.setId(ordenRef.getId());
-            return orden;
+            return creadas;
         });
         Tareas.entregar(tarea, callback);
     }
@@ -146,6 +162,17 @@ public class OrdenRepository {
                 throw new ErrorNegocioException(ErrorApp.ORDEN_INEXISTENTE);
             }
             ReglasOrden.validarCambio(orden.getEstado(), nuevo, modulo, minutos);
+            // Al entregar, lo entregado se suma al consumo de la visita (lo que el cliente debe pagar).
+            // La lectura va antes de cualquier escritura, como exige Firestore en las transacciones.
+            DocumentReference visitaRef = null;
+            if (nuevo == EstadoOrden.ENTREGADA && orden.getVisitaId() != null) {
+                visitaRef = visitaRemote.visita(orden.getVisitaId());
+                DocumentSnapshot visitaDoc = t.get(visitaRef);
+                Visita visita = visitaDoc.exists() ? visitaDoc.toObject(Visita.class) : null;
+                if (visita == null || visita.getEstado() == null || visita.getEstado().esFinal()) {
+                    visitaRef = null; // visita ya cerrada (dato viejo): se entrega sin tocarla
+                }
+            }
 
             Map<String, Object> cambios = new HashMap<>();
             cambios.put("estado", nuevo.name());
@@ -170,6 +197,9 @@ public class OrdenRepository {
                     break;
             }
             t.update(ordenRef, cambios);
+            if (visitaRef != null) {
+                t.update(visitaRef, "consumoCentavos", FieldValue.increment(orden.getTotalCentavos()));
+            }
 
             orden.setEstado(nuevo);
             return orden;
@@ -241,6 +271,11 @@ public class OrdenRepository {
                 consulta -> aPagina(consulta, inicio), callback);
     }
 
+    /** Órdenes creadas desde una fecha, en tiempo real (panel del admin). */
+    public LiveData<Resultado<List<Orden>>> escucharCreadasDesde(Date desde) {
+        return new ConsultaLiveData<>(remote.creadasDesde(desde), Orden.class);
+    }
+
     /** Cantidad de órdenes creadas desde una fecha ("Órdenes hoy"). */
     public void contarCreadasDesde(Date desde, ResultadoCallback<Long> callback) {
         Tareas.entregar(remote.contarCreadasDesde(desde), snapshot -> snapshot.getCount(), callback);
@@ -255,8 +290,14 @@ public class OrdenRepository {
         }, callback);
     }
 
-    /** IDs de las órdenes de una visita, consultadas por el admin (para liberar una mesa). */
-    public void obtenerIdsDeVisitaComoAdmin(String visitaId, ResultadoCallback<List<String>> callback) {
+    /** Órdenes de una visita para el personal (pantalla "Cobrar cuenta"), en tiempo real. */
+    public LiveData<Resultado<List<Orden>>> escucharDeVisitaComoPersonal(String visitaId) {
+        return new ConsultaLiveData<>(remote.deVisitaComoAdmin(visitaId), Orden.class,
+                Comparadores.ORDEN_POR_CREACION);
+    }
+
+    /** IDs de las órdenes de una visita, consultadas por el personal (liberar una mesa o cobrar). */
+    public void obtenerIdsDeVisitaComoPersonal(String visitaId, ResultadoCallback<List<String>> callback) {
         Tareas.entregar(remote.obtener(remote.deVisitaComoAdmin(visitaId)), consulta -> {
             List<String> ids = new ArrayList<>();
             for (DocumentSnapshot doc : consulta.getDocuments()) {

@@ -11,8 +11,20 @@ public enum ErrorApp {
     MESA_CON_VISITA_ACTIVA("No se puede eliminar una mesa ocupada"),
     MESA_DUPLICADA("Ya existe una mesa con ese número"),
     MESA_CON_PEDIDOS_EN_CURSO("Esta mesa tiene pedidos en preparación o listos. Entrégalos antes de liberarla"),
+    VISITA_CON_CONSUMO("Ya recibiste pedidos. Pide la cuenta para pagar antes de irte"),
+    MESA_CON_CONSUMO("Esta mesa tiene consumo sin pagar. Usa \"Cobrar cuenta\""),
     YA_TIENE_VISITA("Ya tienes una visita activa"),
     QR_INVALIDO("Este código QR no pertenece a una mesa de EasyOrder"),
+
+    // Cuenta y cobro
+    CUENTA_CON_PEDIDOS_EN_CURSO("Espera a que te entreguen todos tus pedidos antes de pedir la cuenta"),
+    CUENTA_SIN_CONSUMO("Aún no tienes consumo que pagar. Puedes terminar la visita"),
+    CUENTA_YA_PEDIDA("Ya pediste la cuenta. Un mesero pasará a cobrarte"),
+    CUENTA_NO_PEDIDA("Esta mesa todavía no ha pedido la cuenta"),
+    CUENTA_YA_COBRADA("Esta cuenta ya fue cobrada"),
+    COBRO_CON_PEDIDOS_EN_CURSO("Esta mesa tiene pedidos en preparación o listos. Entrégalos antes de cobrar"),
+    COBRO_SIN_CONSUMO("Esta mesa no tiene consumo que cobrar. Usa \"Liberar mesa\""),
+    FORMA_PAGO_REQUERIDA("Elige cómo pagó el cliente: efectivo o tarjeta"),
 
     // Pedidos
     CARRITO_VACIO("Tu pedido está vacío"),

@@ -39,8 +39,11 @@ public final class ReglasPedido {
             if (!producto.isDisponible()) {
                 throw new ErrorNegocioException(ErrorApp.PRODUCTO_AGOTADO, producto.getNombre());
             }
-            items.add(new ItemOrden(linea.getProductoId(), producto.getNombre(),
-                    producto.getPrecioCentavos(), linea.getCantidad()));
+            ItemOrden item = new ItemOrden(linea.getProductoId(), producto.getNombre(),
+                    producto.getPrecioCentavos(), linea.getCantidad());
+            item.setCategoriaId(producto.getCategoriaId());
+            item.setCategoriaNombre(producto.getCategoriaNombre());
+            items.add(item);
         }
         return items;
     }

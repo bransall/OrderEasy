@@ -22,7 +22,8 @@
         <!-- Pantalla de entrada: "¿Cómo deseas continuar?" -->
         <activity
             android:name=".ui.inicio.InicioActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.OrderEasy.Apertura">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -59,10 +60,52 @@
         <activity android:name=".ui.mesero.OrdenesListasActivity" android:exported="false" />
         <activity android:name=".ui.mesero.DetalleEntregaActivity" android:exported="false" />
 
+        <activity
+            android:name=".ui.mesero.CuentasPorCobrarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.mesero.CobrarCuentaActivity"
+            android:exported="false" />
+
         <!-- Administración -->
         <activity
             android:name=".ui.admin.PanelAdminActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.admin.ProductosAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.admin.FormularioProductoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.admin.MesasAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.admin.UsuariosAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.admin.FormularioUsuarioActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.admin.HistorialActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.admin.DatosRestauranteActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Comparte el PNG del QR de una mesa con otras apps (WhatsApp, Drive, imprimir). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

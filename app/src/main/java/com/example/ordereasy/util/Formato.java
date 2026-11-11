@@ -77,15 +77,17 @@ public final class Formato {
         return String.format(Locale.US, "%d:%02d %s", h, c.get(Calendar.MINUTE), ampm);
     }
 
-    /** "Hoy, 11:20 am", "Ayer, 7:40 pm" o "12/10, 7:40 pm" (historial del admin). */
+    /**
+     * "Hoy, 11:20 am", "Ayer, 7:40 pm" o "12/10, 7:40 pm" (historial del admin). "Hoy" y "Ayer" son
+     * jornadas (desde las 5:00 a.m.), igual que el filtro: una orden de las 12:30 a.m. es de "Ayer"
+     * cuando ya empezó la jornada siguiente.
+     */
     public static String fechaHistorial(Date fecha, long ahoraMillis) {
         if (fecha == null) {
             return "";
         }
-        Calendar f = Calendar.getInstance();
-        f.setTime(fecha);
-        Calendar hoy = Calendar.getInstance();
-        hoy.setTimeInMillis(ahoraMillis);
+        Calendar f = Periodo.inicioDeJornada(fecha.getTime());
+        Calendar hoy = Periodo.inicioDeJornada(ahoraMillis);
         Calendar ayer = (Calendar) hoy.clone();
         ayer.add(Calendar.DAY_OF_YEAR, -1);
 
@@ -95,7 +97,10 @@ public final class Formato {
         } else if (mismoDia(f, ayer)) {
             dia = "Ayer";
         } else {
-            dia = String.format(Locale.US, "%d/%d", f.get(Calendar.DAY_OF_MONTH), f.get(Calendar.MONTH) + 1);
+            Calendar calendario = Calendar.getInstance();
+            calendario.setTime(fecha);
+            dia = String.format(Locale.US, "%d/%d", calendario.get(Calendar.DAY_OF_MONTH),
+                    calendario.get(Calendar.MONTH) + 1);
         }
         return dia + ", " + hora(fecha);
     }

@@ -91,6 +91,57 @@ async function confirmarPedido(db, uid, visitaId, mesa, numero) {
   return ordenRef.id;
 }
 
+/** Lo mismo que hace OrdenRepository.cambiarEstado(ENTREGADA): entrega y suma al consumo. */
+async function entregar(db, meseroUid, ordenId, visitaId, total = 300) {
+  await db.runTransaction(async (t) => {
+    await t.get(db.doc(`ordenes/${ordenId}`));
+    await t.get(db.doc(`visitas/${visitaId}`));
+    t.update(db.doc(`ordenes/${ordenId}`), { estado: 'ENTREGADA', horaEntrega: serverTimestamp(), meseroUid });
+    t.update(db.doc(`visitas/${visitaId}`), { consumoCentavos: increment(total) });
+  });
+}
+
+/** Lleva una orden de RECIBIDA a LISTA sin reglas (para preparar las pruebas de cobro). */
+async function dejarLista(ordenId) {
+  await env.withSecurityRulesDisabled((ctx) =>
+    ctx.firestore().doc(`ordenes/${ordenId}`).update({ estado: 'LISTA' }));
+}
+
+/** Lo mismo que hace VisitaRepository.cobrar. */
+async function cobrar(db, empleadoUid, visitaId, mesa, total, formaPago = 'EFECTIVO') {
+  await db.runTransaction(async (t) => {
+    await t.get(db.doc(`visitas/${visitaId}`));
+    await t.get(db.doc(`mesas/${mesa}`));
+    t.update(db.doc(`visitas/${visitaId}`), {
+      estado: 'CERRADA', horaSalida: serverTimestamp(), formaPago, totalCobradoCentavos: total, cobradoPor: empleadoUid,
+    });
+    t.update(db.doc(`mesas/${mesa}`), { estado: 'LIBRE', visitaActivaId: null, ocupadaDesde: null, tienePedidos: false });
+  });
+}
+
+/** Lo mismo que hace OrdenRepository.crearOrden con un pedido dividido por tiempos. */
+async function confirmarPorTiempos(db, uid, visitaId, mesa, ultimo, tiempos) {
+  await db.runTransaction(async (t) => {
+    await t.get(db.doc(`visitas/${visitaId}`));
+    const mesaDoc = await t.get(db.doc(`mesas/${mesa}`));
+    await t.get(db.doc('contadores/ordenes'));
+    tiempos.forEach((tiempo, i) => {
+      t.set(db.collection('ordenes').doc(), {
+        numero: ultimo + i + 1, visitaId, clienteUid: uid, mesaNumero: mesa, tiempo,
+        items: [{ productoId: 'horchata', nombre: 'Horchata', precioCentavos: 150, cantidad: 1, subtotalCentavos: 150,
+                  categoriaId: 'bebidas', categoriaNombre: 'Bebidas' }],
+        totalCentavos: 150, estado: 'RECIBIDA', minutosEstimados: null, horaCreacion: serverTimestamp(),
+        horaInicioPreparacion: null, horaLista: null, horaEntrega: null, cocineroUid: null, meseroUid: null,
+      });
+    });
+    t.set(db.doc('contadores/ordenes'), { ultimoNumero: ultimo + tiempos.length });
+    t.update(db.doc(`visitas/${visitaId}`), { cantidadOrdenes: increment(tiempos.length) });
+    if (!mesaDoc.data().tienePedidos) {
+      t.update(db.doc(`mesas/${mesa}`), { tienePedidos: true });
+    }
+  });
+}
+
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-ordereasy',
@@ -166,6 +217,20 @@ describe('Pedidos del cliente', () => {
     await assertFails(confirmarPedido(db, 'cliente1', visita, 4, 5));
   });
 
+  test('un pedido se divide por tiempos: varias órdenes con números seguidos', async () => {
+    const db = cliente();
+    const visita = await registrarLlegada(db, 'cliente1', 4, 'K7P2Q');
+    await assertSucceeds(confirmarPorTiempos(db, 'cliente1', visita, 4, 0, ['PRIMERO', 'FUERTE', 'POSTRE']));
+    await assertSucceeds(confirmarPorTiempos(db, 'cliente1', visita, 4, 3, ['PRIMERO']));
+  });
+
+  test('no más de 3 órdenes por pedido ni tiempos inventados', async () => {
+    const db = cliente();
+    const visita = await registrarLlegada(db, 'cliente1', 4, 'K7P2Q');
+    await assertFails(confirmarPorTiempos(db, 'cliente1', visita, 4, 0, ['PRIMERO', 'FUERTE', 'POSTRE', 'POSTRE']));
+    await assertFails(confirmarPorTiempos(db, 'cliente1', visita, 4, 0, ['CENA']));
+  });
+
   test('no se puede pedir en la visita de otro cliente', async () => {
     const visita = await registrarLlegada(cliente('cliente1'), 'cliente1', 4, 'K7P2Q');
     await assertFails(confirmarPedido(cliente('cliente2'), 'cliente2', visita, 4, 1));
@@ -199,9 +264,21 @@ describe('Cocina y mesero', () => {
     }));
     await assertSucceeds(empleado('cocina1').doc(`ordenes/${id}`).update({ minutosEstimados: 20 }));
     await assertSucceeds(empleado('cocina1').doc(`ordenes/${id}`).update({ estado: 'LISTA', horaLista: serverTimestamp() }));
-    await assertSucceeds(empleado('mesero1').doc(`ordenes/${id}`).update({
+    const visita = (await empleado('mesero1').doc(`ordenes/${id}`).get()).data().visitaId;
+    await assertSucceeds(entregar(empleado('mesero1'), 'mesero1', id, visita));
+  });
+
+  test('al entregar hay que sumar el total exacto al consumo de la visita', async () => {
+    const id = await ordenRecibida();
+    await dejarLista(id);
+    const visita = (await empleado('mesero1').doc(`ordenes/${id}`).get()).data().visitaId;
+    // Sin tocar la visita: rechazado.
+    await assertFails(empleado('mesero1').doc(`ordenes/${id}`).update({
       estado: 'ENTREGADA', horaEntrega: serverTimestamp(), meseroUid: 'mesero1',
     }));
+    // Sumando otra cantidad: rechazado.
+    await assertFails(entregar(empleado('mesero1'), 'mesero1', id, visita, 1));
+    await assertSucceeds(entregar(empleado('mesero1'), 'mesero1', id, visita, 300));
   });
 
   test('iniciar preparación exige minutos válidos', async () => {
@@ -248,6 +325,19 @@ describe('Terminar visita', () => {
       await t.get(db.doc('mesas/4'));
       await t.get(db.doc(`ordenes/${orden}`));
       t.update(db.doc(`ordenes/${orden}`), { estado: 'CANCELADA' });
+      t.update(db.doc(`visitas/${visita}`), { estado: 'CANCELADA', horaSalida: serverTimestamp() });
+      t.update(db.doc('mesas/4'), { estado: 'LIBRE', visitaActivaId: null, ocupadaDesde: null, tienePedidos: false });
+    }));
+  });
+
+  test('con consumo el cliente ya no puede terminar la visita: tiene que pedir la cuenta', async () => {
+    const db = cliente();
+    const visita = await registrarLlegada(db, 'cliente1', 4, 'K7P2Q');
+    const orden = await confirmarPedido(db, 'cliente1', visita, 4, 1);
+    await dejarLista(orden);
+    await entregar(empleado('mesero1'), 'mesero1', orden, visita);
+    await assertFails(db.runTransaction(async (t) => {
+      await t.get(db.doc(`visitas/${visita}`));
       t.update(db.doc(`visitas/${visita}`), { estado: 'CANCELADA', horaSalida: serverTimestamp() });
       t.update(db.doc('mesas/4'), { estado: 'LIBRE', visitaActivaId: null, ocupadaDesde: null, tienePedidos: false });
     }));
@@ -312,3 +402,84 @@ describe('Administración', () => {
     await assertSucceeds(empleado('admin1').doc('mesas/7').delete());
   });
 });
+
+// =============================================================================
+describe('Cuenta y cobro', () => {
+  /** Cliente en la mesa 4 con una orden de $3.00 ya entregada. */
+  async function visitaConConsumo() {
+    const db = cliente();
+    const visita = await registrarLlegada(db, 'cliente1', 4, 'K7P2Q');
+    const orden = await confirmarPedido(db, 'cliente1', visita, 4, 1);
+    await dejarLista(orden);
+    await entregar(empleado('mesero1'), 'mesero1', orden, visita);
+    return visita;
+  }
+
+  const pedirCuenta = (db, visita) =>
+    db.doc(`visitas/${visita}`).update({ estado: 'CUENTA_PEDIDA', horaCuenta: serverTimestamp() });
+
+  test('con consumo el cliente pide la cuenta y ya no puede pedir más', async () => {
+    const visita = await visitaConConsumo();
+    await assertSucceeds(pedirCuenta(cliente(), visita));
+    await assertFails(confirmarPedido(cliente(), 'cliente1', visita, 4, 2));
+  });
+
+  test('sin consumo no se puede pedir la cuenta', async () => {
+    const visita = await registrarLlegada(cliente(), 'cliente1', 4, 'K7P2Q');
+    await assertFails(pedirCuenta(cliente(), visita));
+  });
+
+  test('el mesero cobra exactamente el consumo y la mesa queda libre', async () => {
+    const visita = await visitaConConsumo();
+    await pedirCuenta(cliente(), visita);
+    await assertFails(cobrar(empleado('mesero1'), 'mesero1', visita, 4, 100));
+    await assertFails(cobrar(empleado('mesero1'), 'mesero1', visita, 4, 300, 'BITCOIN'));
+    await assertSucceeds(cobrar(empleado('mesero1'), 'mesero1', visita, 4, 300, 'TARJETA'));
+    const mesa = (await cliente().doc('mesas/4').get()).data();
+    if (mesa.estado !== 'LIBRE') throw new Error('La mesa debía quedar libre');
+  });
+
+  test('el mesero no cobra una visita que no pidió la cuenta; el admin sí', async () => {
+    const visita = await visitaConConsumo();
+    await assertFails(cobrar(empleado('mesero1'), 'mesero1', visita, 4, 300));
+    await assertSucceeds(cobrar(empleado('admin1'), 'admin1', visita, 4, 300));
+  });
+
+  test('ni la cocina ni el cliente pueden cobrar', async () => {
+    const visita = await visitaConConsumo();
+    await pedirCuenta(cliente(), visita);
+    await assertFails(cobrar(empleado('cocina1'), 'cocina1', visita, 4, 300));
+    await assertFails(cobrar(cliente(), 'cliente1', visita, 4, 300));
+  });
+
+  test('el mesero ve las cuentas pedidas; la cocina no', async () => {
+    const visita = await visitaConConsumo();
+    await pedirCuenta(cliente(), visita);
+    await assertSucceeds(empleado('mesero1').collection('visitas').where('estado', '==', 'CUENTA_PEDIDA').get());
+    await assertFails(empleado('cocina1').collection('visitas').where('estado', '==', 'CUENTA_PEDIDA').get());
+  });
+});
+
+// =============================================================================
+describe('Nombre del restaurante', () => {
+  test('cualquiera lo lee, incluso sin sesión (se muestra antes de escanear el QR)', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      ctx.firestore().doc('configuracion/restaurante').set({ nombre: 'Pupusería La Ceiba' }));
+    await assertSucceeds(sinSesion().doc('configuracion/restaurante').get());
+    await assertSucceeds(cliente().doc('configuracion/restaurante').get());
+  });
+
+  test('solo el admin lo cambia, con un nombre válido', async () => {
+    await assertSucceeds(empleado('admin1').doc('configuracion/restaurante').set({ nombre: 'Pupusería La Ceiba' }));
+    await assertFails(empleado('admin1').doc('configuracion/restaurante').set({ nombre: ' ' }));
+    await assertFails(empleado('admin1').doc('configuracion/restaurante').set({ nombre: 'X', extra: true }));
+    await assertFails(empleado('mesero1').doc('configuracion/restaurante').set({ nombre: 'Otro nombre' }));
+    await assertFails(cliente().doc('configuracion/restaurante').set({ nombre: 'Otro nombre' }));
+  });
+
+  test('no se pueden crear otros documentos de configuración', async () => {
+    await assertFails(empleado('admin1').doc('configuracion/otra').set({ nombre: 'Algo' }));
+    await assertFails(sinSesion().doc('configuracion/otra').get());
+  });
+});
+

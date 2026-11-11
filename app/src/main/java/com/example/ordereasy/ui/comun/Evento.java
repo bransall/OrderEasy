@@ -13,6 +13,11 @@ public class Evento<T> {
         this.contenido = contenido;
     }
 
+    /** Si ya se entregó (útil cuando el contenido puede ser null a propósito). */
+    public boolean yaSeTomo() {
+        return usado;
+    }
+
     /** Devuelve el contenido la primera vez; después, null. */
     public T tomar() {
         if (usado) {

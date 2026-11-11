@@ -23,6 +23,7 @@ import com.example.ordereasy.domain.usecase.cocina.ObtenerOrdenesActivas;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
 import com.example.ordereasy.ui.comun.Estados;
+import com.example.ordereasy.ui.comun.Tiempos;
 import com.example.ordereasy.util.Constantes;
 import com.example.ordereasy.util.Formato;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -120,11 +121,14 @@ public class DetalleCocinaActivity extends AppCompatActivity {
         actual = orden;
         String hora = orden.getHoraCreacion() == null ? "" : Formato.hora(orden.getHoraCreacion().toDate());
         vista.subtitulo.setText(getString(R.string.detalle_orden_subtitulo, orden.getMesaNumero(),
-                Formato.numeroOrden(orden.getNumero()), hora));
+                Formato.numeroOrden(orden.getNumero()), hora) + Tiempos.sufijo(orden.getTiempo()));
 
         vista.productos.removeAllViews();
         if (orden.getItems() != null) {
+            ItemOrden anterior = null;
             for (ItemOrden item : orden.getItems()) {
+                Tiempos.encabezadoSiCambia(vista.productos, anterior, item);
+                anterior = item;
                 ItemProductoOrdenBinding fila = ItemProductoOrdenBinding.inflate(
                         LayoutInflater.from(this), vista.productos, false);
                 fila.cantidad.setText(item.getCantidad() + "x");

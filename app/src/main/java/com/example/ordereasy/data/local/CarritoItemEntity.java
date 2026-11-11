@@ -22,19 +22,25 @@ public class CarritoItemEntity {
     public String fotoUrl;
     /** Momento en que se agregó, para mostrar el carrito en ese orden. */
     public long agregadoEn;
+    /** Categoría del producto: decide si hay que preguntar cuándo se quieren las bebidas. */
+    public String categoriaId;
+    public String categoriaNombre;
 
     public CarritoItemEntity() {
     }
 
     @Ignore
     public CarritoItemEntity(@NonNull String productoId, String nombre, long precioCentavos,
-                             int cantidad, String fotoUrl, long agregadoEn) {
+                             int cantidad, String fotoUrl, long agregadoEn, String categoriaId,
+                             String categoriaNombre) {
         this.productoId = productoId;
         this.nombre = nombre;
         this.precioCentavos = precioCentavos;
         this.cantidad = cantidad;
         this.fotoUrl = fotoUrl;
         this.agregadoEn = agregadoEn;
+        this.categoriaId = categoriaId;
+        this.categoriaNombre = categoriaNombre;
     }
 
     public long subtotalCentavos() {

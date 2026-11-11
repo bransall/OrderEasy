@@ -14,6 +14,7 @@ lifecycle = "2.11.0"
 zxing = "3.5.3"
 glide = "4.16.0"
 codeScanner = "16.1.0"
+splashscreen = "1.0.1"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -39,6 +40,9 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" 
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 # Escáner de QR de Google Play Services (no necesita permiso de cámara)
 play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+
+# Pantalla de apertura con el logo (igual en todas las versiones de Android)
+core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -73,6 +73,12 @@ public class FormatoTest {
         assertEquals("Hoy, 11:20 am", Formato.fechaHistorial(fecha(2026, 10, 26, 11, 20), ahora));
         assertEquals("Ayer, 7:40 pm", Formato.fechaHistorial(fecha(2026, 10, 25, 19, 40), ahora));
         assertEquals("12/10, 7:40 pm", Formato.fechaHistorial(fecha(2026, 10, 12, 19, 40), ahora));
+        // Pasada la medianoche sigue siendo la jornada de la noche anterior...
+        assertEquals("Hoy, 12:30 am", Formato.fechaHistorial(fecha(2026, 10, 27, 0, 30),
+                fecha(2026, 10, 27, 1, 0).getTime()));
+        // ...y en la tarde siguiente ya es "Ayer".
+        assertEquals("Ayer, 12:30 am", Formato.fechaHistorial(fecha(2026, 10, 27, 0, 30),
+                fecha(2026, 10, 27, 22, 0).getTime()));
     }
 
     @Test

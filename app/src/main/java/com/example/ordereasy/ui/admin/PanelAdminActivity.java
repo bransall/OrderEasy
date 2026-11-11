@@ -1,8 +1,8 @@
 package com.example.ordereasy.ui.admin;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -14,6 +14,7 @@ import com.example.ordereasy.databinding.ActivityPanelAdminBinding;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
 import com.example.ordereasy.ui.comun.Modulos;
+import com.example.ordereasy.ui.comun.NombreRestaurante;
 import com.google.android.material.snackbar.Snackbar;
 
 /** "Panel principal" del admin: resumen del día y accesos a las pantallas de gestión. */
@@ -45,18 +46,25 @@ public class PanelAdminActivity extends AppCompatActivity {
                 });
         vista.textoSaludo.setText(modelo.getSaludo());
 
-        View.OnClickListener proximamente = v ->
-                Toast.makeText(this, R.string.proximamente, Toast.LENGTH_SHORT).show();
-        vista.tileMenu.setOnClickListener(proximamente);
-        vista.tileMesas.setOnClickListener(proximamente);
-        vista.tileUsuarios.setOnClickListener(proximamente);
-        vista.tileHistorial.setOnClickListener(proximamente);
+        vista.tarjetaRestaurante.setOnClickListener(v -> abrir(DatosRestauranteActivity.class));
+        NombreRestaurante.observar(this, nombre -> vista.nombreRestaurante.setText(
+                nombre != null ? nombre : getString(R.string.panel_restaurante_sin_nombre)));
+        vista.tileMenu.setOnClickListener(v -> abrir(ProductosAdminActivity.class));
+        vista.tileMesas.setOnClickListener(v -> abrir(MesasAdminActivity.class));
+        vista.tileUsuarios.setOnClickListener(v -> abrir(UsuariosAdminActivity.class));
+        vista.tileHistorial.setOnClickListener(v -> abrir(HistorialActivity.class));
 
         vista.seccionDesarrollo.setVisibility(modelo.puedeCargarDatos() ? View.VISIBLE : View.GONE);
         vista.btnCargarDatos.setOnClickListener(v -> modelo.cargarDatosDeEjemplo());
 
-        modelo.getOrdenesHoy().observe(this, vista.valorOrdenes::setText);
-        modelo.getIngresosHoy().observe(this, vista.valorIngresos::setText);
+        modelo.getTotales().observe(this, t -> {
+            vista.valorOrdenes.setText(String.valueOf(t.getOrdenesHoy()));
+            vista.valorIngresos.setText(PanelAdminViewModel.precio(t.getIngresosCentavos()));
+            vista.textoCobros.setVisibility(View.VISIBLE);
+            vista.textoCobros.setText(getString(R.string.panel_cobros,
+                    PanelAdminViewModel.precio(t.getEfectivoCentavos()),
+                    PanelAdminViewModel.precio(t.getTarjetaCentavos())));
+        });
         modelo.getMesasOcupadas().observe(this, texto -> {
             if (texto != null) {
                 vista.valorMesas.setText(texto);
@@ -77,6 +85,10 @@ public class PanelAdminActivity extends AppCompatActivity {
                 Snackbar.make(vista.raiz, texto, Snackbar.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void abrir(Class<?> pantalla) {
+        startActivity(new Intent(this, pantalla));
     }
 
     @Override

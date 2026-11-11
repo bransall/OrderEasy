@@ -2,6 +2,7 @@ package com.example.ordereasy.data.repository;
 
 import com.example.ordereasy.data.model.Orden;
 import com.example.ordereasy.data.model.Producto;
+import com.example.ordereasy.data.model.Visita;
 import com.google.firebase.Timestamp;
 
 import java.util.Comparator;
@@ -17,11 +18,20 @@ public final class Comparadores {
      * mientras se confirma la escritura: se trata como la más reciente.
      */
     public static final Comparator<Orden> ORDEN_POR_CREACION =
-            (a, b) -> compararHoras(a.getHoraCreacion(), b.getHoraCreacion());
+            (a, b) -> {
+                int c = compararHoras(a.getHoraCreacion(), b.getHoraCreacion());
+                // Las órdenes de un mismo pedido (por tiempos) tienen la misma hora: va primero
+                // el primer tiempo, que tiene el número más bajo.
+                return c != 0 ? c : Long.compare(a.getNumero(), b.getNumero());
+            };
 
     /** La que lleva más tiempo esperando al mesero primero. */
     public static final Comparator<Orden> ORDEN_POR_HORA_LISTA =
             (a, b) -> compararHoras(a.getHoraLista(), b.getHoraLista());
+
+    /** La mesa que pidió la cuenta primero va arriba (Cuentas por cobrar). */
+    public static final Comparator<Visita> VISITA_POR_HORA_CUENTA =
+            (a, b) -> compararHoras(a.getHoraCuenta(), b.getHoraCuenta());
 
     public static final Comparator<Producto> PRODUCTO_POR_NOMBRE =
             (a, b) -> compararTexto(a.getNombre(), b.getNombre());

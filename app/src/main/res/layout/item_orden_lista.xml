@@ -30,6 +30,24 @@
             tools:text="Mesa 9" />
 
         <TextView
+            android:id="@+id/etiquetaTiempo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_badge_pill"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:backgroundTint="@color/tiempo_primero"
+            tools:text="1er tiempo"
+            tools:textColor="@color/white"
+            tools:visibility="visible" />
+
+        <TextView
             android:id="@+id/badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

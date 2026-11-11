@@ -17,23 +17,30 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.ordereasy.R;
 import com.example.ordereasy.data.enums.EstadoOrden;
+import com.example.ordereasy.data.enums.EstadoVisita;
 import com.example.ordereasy.data.model.Orden;
+import com.example.ordereasy.data.model.Visita;
 import com.example.ordereasy.databinding.ActivitySeguimientoBinding;
 import com.example.ordereasy.databinding.ViewPasoSeguimientoBinding;
+import com.example.ordereasy.domain.reglas.ReglasVisita;
 import com.example.ordereasy.ui.comun.Bordes;
 import com.example.ordereasy.ui.comun.Encabezado;
 import com.example.ordereasy.ui.comun.Estados;
 import com.example.ordereasy.ui.comun.Modulos;
+import com.example.ordereasy.ui.comun.NombreRestaurante;
+import com.example.ordereasy.ui.comun.Tiempos;
 import com.example.ordereasy.util.Formato;
 import com.example.ordereasy.util.Resultado;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Figma: "Seguimiento de la orden". Línea de tiempo Recibida → Cocinando → Lista → Entregada,
- * selector cuando la visita tiene varias órdenes, avisos en pantalla y "Terminar visita".
+ * selector cuando la visita tiene varias órdenes, avisos en pantalla, "Tu cuenta" y el cierre:
+ * "Terminar visita" sin consumo o "Pedir la cuenta" con consumo (la mesa se libera al cobrar).
  */
 public class SeguimientoActivity extends AppCompatActivity {
 
@@ -44,6 +51,8 @@ public class SeguimientoActivity extends AppCompatActivity {
     private SeguimientoViewModel modelo;
     private List<Orden> ultimaLista;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Nombre del restaurante (o null si no está configurado). */
+    private String restaurante;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,12 +76,12 @@ public class SeguimientoActivity extends AppCompatActivity {
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         });
-        vista.btnTerminar.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.seguimiento_terminar_titulo)
-                .setMessage(R.string.seguimiento_terminar_mensaje)
-                .setPositiveButton(R.string.seguimiento_terminar, (d, w) -> modelo.terminar())
-                .setNegativeButton(R.string.cancelar, null)
-                .show());
+        vista.btnTerminar.setOnClickListener(v -> cerrarVisita());
+        NombreRestaurante.observar(this, nombre -> {
+            restaurante = nombre;
+            vista.tituloCuenta.setText(nombre == null ? getString(R.string.seguimiento_cuenta_pedida_titulo)
+                    : getString(R.string.seguimiento_cuenta_pedida_restaurante, nombre));
+        });
 
         modelo.getOrdenes().observe(this, this::mostrarOrdenes);
         modelo.getOrdenElegidaId().observe(this, id -> {
@@ -86,10 +95,8 @@ public class SeguimientoActivity extends AppCompatActivity {
                 Snackbar.make(vista.raiz, texto, Snackbar.LENGTH_LONG).show();
             }
         });
-        modelo.getTerminando().observe(this, t -> {
-            vista.btnTerminar.setEnabled(!t);
-            vista.btnTerminar.setText(t ? R.string.seguimiento_terminando : R.string.seguimiento_terminar);
-        });
+        modelo.getProcesando().observe(this, t -> pintarCuenta());
+        modelo.getEstadoVisita().observe(this, estado -> pintarCuenta());
         modelo.getError().observe(this, evento -> {
             String texto = evento.tomar();
             if (texto != null) {
@@ -102,15 +109,25 @@ public class SeguimientoActivity extends AppCompatActivity {
                 Modulos.irAlInicio(this);
             }
         });
-        modelo.getVisitaCerradaPorFuera().observe(this, evento -> {
-            if (evento.tomar() != null) {
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.seguimiento_visita_terminada_titulo)
-                        .setMessage(R.string.seguimiento_visita_terminada_mensaje)
-                        .setCancelable(false)
-                        .setPositiveButton(R.string.aceptar, (d, w) -> Modulos.irAlInicio(this))
-                        .show();
+        modelo.getVisitaFinalizada().observe(this, evento -> {
+            if (evento.yaSeTomo()) {
+                return;
             }
+            Visita visita = evento.tomar();
+            boolean pagada = visita != null && visita.getEstado() == EstadoVisita.CERRADA
+                    && visita.getFormaPago() != null && visita.getTotalCobradoCentavos() != null;
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(!pagada ? getString(R.string.seguimiento_visita_terminada_titulo)
+                            : restaurante == null ? getString(R.string.seguimiento_pagada_titulo)
+                            : getString(R.string.seguimiento_pagada_titulo_restaurante, restaurante))
+                    .setMessage(pagada
+                            ? getString(R.string.seguimiento_pagada_mensaje,
+                                    Formato.precio(visita.getTotalCobradoCentavos()),
+                                    visita.getFormaPago().getEtiqueta().toLowerCase(Locale.ROOT))
+                            : getString(R.string.seguimiento_visita_terminada_mensaje))
+                    .setCancelable(false)
+                    .setPositiveButton(R.string.aceptar, (d, w) -> Modulos.irAlInicio(this))
+                    .show();
         });
     }
 
@@ -143,6 +160,69 @@ public class SeguimientoActivity extends AppCompatActivity {
         ultimaLista = r.getDato();
         pintarSelector();
         pintar();
+        pintarCuenta();
+    }
+
+    /**
+     * Sin consumo: "Terminar visita" libera la mesa. Con consumo: "Pedir la cuenta" (solo cuando ya
+     * se entregó todo lo que la cocina empezó).
+     */
+    private void cerrarVisita() {
+        if (!ReglasVisita.tieneConsumo(ultimaLista)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.seguimiento_terminar_titulo)
+                    .setMessage(R.string.seguimiento_terminar_mensaje)
+                    .setPositiveButton(R.string.seguimiento_terminar, (d, w) -> modelo.terminar())
+                    .setNegativeButton(R.string.cancelar, null)
+                    .show();
+            return;
+        }
+        boolean hayRecibidas = false;
+        for (Orden o : ultimaLista) {
+            if (o.getEstado() == EstadoOrden.COCINANDO || o.getEstado() == EstadoOrden.LISTA) {
+                Snackbar.make(vista.raiz, R.string.seguimiento_cuenta_espera, Snackbar.LENGTH_LONG).show();
+                return;
+            }
+            hayRecibidas |= o.getEstado() == EstadoOrden.RECIBIDA;
+        }
+        String mensaje = getString(R.string.seguimiento_cuenta_mensaje,
+                Formato.precio(ReglasVisita.totalACobrar(ultimaLista)));
+        if (hayRecibidas) {
+            mensaje += getString(R.string.seguimiento_cuenta_cancela);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.seguimiento_cuenta_titulo)
+                .setMessage(mensaje)
+                .setPositiveButton(R.string.seguimiento_pedir_cuenta, (d, w) -> modelo.pedirLaCuenta())
+                .setNegativeButton(R.string.cancelar, null)
+                .show();
+    }
+
+    /** Tarjeta "Tu cuenta", botón de cierre y, con la cuenta pedida, el aviso de que pasarán a cobrar. */
+    private void pintarCuenta() {
+        boolean cuentaPedida = modelo.getEstadoVisita().getValue() == EstadoVisita.CUENTA_PEDIDA;
+        long consumo = ReglasVisita.totalACobrar(ultimaLista);
+        long pendiente = ReglasVisita.totalPendiente(ultimaLista);
+
+        boolean hayOrdenes = ultimaLista != null && !ultimaLista.isEmpty();
+        vista.tarjetaCuenta.setVisibility(hayOrdenes && !cuentaPedida ? View.VISIBLE : View.GONE);
+        vista.consumo.setText(getString(R.string.seguimiento_consumo, Formato.precio(consumo)));
+        vista.pendiente.setVisibility(pendiente > 0 ? View.VISIBLE : View.GONE);
+        vista.pendiente.setText(getString(R.string.seguimiento_pendiente, Formato.precio(pendiente)));
+
+        vista.avisoCuenta.setVisibility(cuentaPedida ? View.VISIBLE : View.GONE);
+        vista.filaBotones.setVisibility(cuentaPedida ? View.GONE : View.VISIBLE);
+        vista.totalCuenta.setText(getString(R.string.seguimiento_total_cuenta, Formato.precio(consumo)));
+        vista.nota.setText(cuentaPedida ? R.string.seguimiento_nota_cuenta : R.string.seguimiento_nota);
+
+        boolean ocupado = Boolean.TRUE.equals(modelo.getProcesando().getValue());
+        boolean conConsumo = consumo > 0;
+        vista.btnTerminar.setEnabled(!ocupado);
+        if (ocupado) {
+            vista.btnTerminar.setText(conConsumo ? R.string.seguimiento_pidiendo : R.string.seguimiento_terminando);
+        } else {
+            vista.btnTerminar.setText(conConsumo ? R.string.seguimiento_pedir_cuenta : R.string.seguimiento_terminar);
+        }
     }
 
     /** Chips "#128 #129…" para cambiar de orden (solo si hay más de una). */
@@ -160,7 +240,8 @@ public class SeguimientoActivity extends AppCompatActivity {
         int margen = (int) (8 * getResources().getDisplayMetrics().density);
         for (Orden o : ultimaLista) {
             TextView chip = (TextView) getLayoutInflater().inflate(R.layout.item_chip_orden, vista.chipsOrdenes, false);
-            chip.setText(Formato.numeroOrden(o.getNumero()));
+            chip.setText(Formato.numeroOrden(o.getNumero())
+                    + (o.getTiempo() == null ? "" : " · " + o.getTiempo().getEtiquetaCorta()));
             boolean elegido = mostrada != null && o.getId().equals(mostrada.getId());
             if (elegido) {
                 chip.setBackgroundResource(R.drawable.bg_chip_seleccionado);
@@ -187,7 +268,8 @@ public class SeguimientoActivity extends AppCompatActivity {
         }
         vista.textoSinOrdenes.setVisibility(View.GONE);
         vista.detalleOrden.setVisibility(View.VISIBLE);
-        vista.subtitulo.setText(getString(R.string.seguimiento_subtitulo, mesa, Formato.numeroOrden(orden.getNumero())));
+        vista.subtitulo.setText(getString(R.string.seguimiento_subtitulo, mesa, Formato.numeroOrden(orden.getNumero()))
+                + Tiempos.sufijo(orden.getTiempo()));
         vista.textoCancelada.setVisibility(orden.getEstado() == EstadoOrden.CANCELADA ? View.VISIBLE : View.GONE);
         vista.resumen.setText(orden.resumenItems());
         vista.total.setText(getString(R.string.seguimiento_total, Formato.precio(orden.getTotalCentavos())));

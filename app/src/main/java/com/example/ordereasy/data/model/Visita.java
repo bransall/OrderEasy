@@ -1,6 +1,7 @@
 package com.example.ordereasy.data.model;
 
 import com.example.ordereasy.data.enums.EstadoVisita;
+import com.example.ordereasy.data.enums.FormaPago;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentId;
 import com.google.firebase.firestore.ServerTimestamp;
@@ -23,6 +24,18 @@ public class Visita {
     private EstadoVisita estado = EstadoVisita.ACTIVA;
     /** Se usa al terminar la visita para comprobar que no llegó un pedido nuevo mientras tanto. */
     private int cantidadOrdenes;
+    /**
+     * Suma de lo que ya se le entregó. La sube el mesero al entregar cada orden (las reglas lo
+     * verifican), así el cliente no puede terminar la visita sin pagar si ya consumió algo.
+     */
+    private long consumoCentavos;
+    /** Cuándo el cliente pidió la cuenta. */
+    private Timestamp horaCuenta;
+    /** Total cobrado (se fija al cobrar). */
+    private Long totalCobradoCentavos;
+    private FormaPago formaPago;
+    /** UID del mesero o admin que cobró. */
+    private String cobradoPor;
 
     public Visita() {
     }
@@ -53,4 +66,19 @@ public class Visita {
 
     public int getCantidadOrdenes() { return cantidadOrdenes; }
     public void setCantidadOrdenes(int cantidadOrdenes) { this.cantidadOrdenes = cantidadOrdenes; }
+
+    public long getConsumoCentavos() { return consumoCentavos; }
+    public void setConsumoCentavos(long consumoCentavos) { this.consumoCentavos = consumoCentavos; }
+
+    public Timestamp getHoraCuenta() { return horaCuenta; }
+    public void setHoraCuenta(Timestamp horaCuenta) { this.horaCuenta = horaCuenta; }
+
+    public Long getTotalCobradoCentavos() { return totalCobradoCentavos; }
+    public void setTotalCobradoCentavos(Long totalCobradoCentavos) { this.totalCobradoCentavos = totalCobradoCentavos; }
+
+    public FormaPago getFormaPago() { return formaPago; }
+    public void setFormaPago(FormaPago formaPago) { this.formaPago = formaPago; }
+
+    public String getCobradoPor() { return cobradoPor; }
+    public void setCobradoPor(String cobradoPor) { this.cobradoPor = cobradoPor; }
 }

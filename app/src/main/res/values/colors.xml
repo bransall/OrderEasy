@@ -47,6 +47,26 @@
     <!-- Cocina: fondo suave (8 %) para la nota de orden lista -->
     <color name="cocina_8">#14B9741F</color>
 
+    <!-- Admin: disponibilidad y estado de mesas (verde = libre/disponible, rojo = ocupada/agotado) -->
+    <color name="verde">#2E7D32</color>
+    <color name="verde_10">#1A2E7D32</color>
+    <color name="verde_12">#1F2E7D32</color>
+    <color name="rojo">#CC3333</color>
+    <color name="rojo_10">#1ACC3333</color>
+    <color name="rojo_12">#1FCC3333</color>
+    <color name="admin_8">#147C4A4A</color>
+    <color name="gris_12">#1F8C8C8C</color>
+
+    <!-- Cuentas por cobrar: color del mesero al 10 % y ámbar para "cuenta pedida" en Gestión de mesas -->
+    <color name="mesero_10">#1A4C7A4F</color>
+    <color name="ambar">#B9741F</color>
+    <color name="ambar_10">#1AB9741F</color>
+
+    <!-- Tiempos del servicio (etiqueta en cocina, mesero y seguimiento) -->
+    <color name="tiempo_primero">#2A9D8F</color>
+    <color name="tiempo_fuerte">#B9741F</color>
+    <color name="tiempo_postre">#8E5B9F</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

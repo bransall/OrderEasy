@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
+    implementation(libs.core.splashscreen)
 
     // Firebase: autenticación y base de datos en la nube
     implementation(platform(libs.firebase.bom))

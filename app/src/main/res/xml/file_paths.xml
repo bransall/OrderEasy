@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carpetas que la app puede compartir con otras apps (PNG del QR de una mesa). -->
+<paths>
+    <cache-path
+        name="qr"
+        path="qr/" />
+</paths>
