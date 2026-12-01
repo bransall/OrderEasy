@@ -17,3 +17,6 @@ local.properties
 # Pruebas de reglas (Node)
 firestore-tests/node_modules/
 firestore-debug.log
+
+# Archivos de trabajo (no van al repositorio)
+Claude outputs/

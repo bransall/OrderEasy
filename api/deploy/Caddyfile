@@ -1,0 +1,7 @@
+# Caddy publica la API con HTTPS (certificado de Let's Encrypt automático).
+# Reemplaza DOMINIO por la IP pública de la instancia con guiones + .sslip.io
+# (ejemplo: IP 3.85.120.7 → 3-85-120-7.sslip.io). No hace falta comprar dominio.
+DOMINIO {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

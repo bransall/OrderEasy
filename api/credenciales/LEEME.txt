@@ -1,0 +1,1 @@
+Aquí va cuenta-servicio.json (clave de Firebase). No se sube a GitHub.
