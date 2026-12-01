@@ -13,6 +13,8 @@ public class Usuario {
     private String usuario;
     private Rol rol;
     private boolean activo = true;
+    /** Se registró desde "Crear cuenta" y espera que el admin la apruebe (activo = false). */
+    private boolean pendiente;
 
     /** Requerido por Firestore. */
     public Usuario() {
@@ -53,4 +55,6 @@ public class Usuario {
 
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public boolean isPendiente() { return pendiente; }
+    public void setPendiente(boolean pendiente) { this.pendiente = pendiente; }
 }

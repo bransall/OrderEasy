@@ -68,7 +68,7 @@ public class IniciarSesion {
             return ErrorApp.PERFIL_NO_ENCONTRADO;
         }
         if (!u.isActivo()) {
-            return ErrorApp.USUARIO_INACTIVO;
+            return u.isPendiente() ? ErrorApp.CUENTA_PENDIENTE : ErrorApp.USUARIO_INACTIVO;
         }
         if (!u.getRol().puedeOperarComo(modulo)) {
             return ErrorApp.ROL_INCORRECTO;

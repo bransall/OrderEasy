@@ -28,6 +28,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Figma: "Carrito y Confirmación". Tocar una línea permite cambiar la cantidad o quitarla. */
@@ -103,7 +104,7 @@ public class CarritoActivity extends AppCompatActivity {
         }
         boolean conLaComida = Boolean.TRUE.equals(modelo.getBebidasConLaComida().getValue());
         boolean preguntar = ReglasTiempos.hayQuePreguntarPorBebidas(grupos);
-        Set<Tiempo> tiempos = ReglasTiempos.tiemposDelPedido(grupos, conLaComida);
+        Map<Tiempo, Set<ReglasTiempos.Grupo>> tiempos = ReglasTiempos.gruposPorTiempo(grupos, conLaComida);
 
         vista.seccionBebidas.setVisibility(preguntar ? View.VISIBLE : View.GONE);
         pintarChip(vista.chipBebidasAntes, !conLaComida);
@@ -112,8 +113,8 @@ public class CarritoActivity extends AppCompatActivity {
         vista.textoTiempos.setVisibility(variosTiempos ? View.VISIBLE : View.GONE);
         if (variosTiempos) {
             List<String> nombres = new ArrayList<>();
-            for (Tiempo t : tiempos) {
-                nombres.add(t.getEtiqueta());
+            for (Set<ReglasTiempos.Grupo> enEseTiempo : tiempos.values()) {
+                nombres.add(ReglasTiempos.etiqueta(enEseTiempo));
             }
             vista.textoTiempos.setText(getString(R.string.carrito_tiempos, tiempos.size(),
                     TextUtils.join(getString(R.string.carrito_tiempos_separador), nombres)));

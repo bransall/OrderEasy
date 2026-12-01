@@ -122,5 +122,14 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="4dp"
             android:text="@string/acceso_olvide" />
+
+        <!-- Registro del personal: la cuenta queda pendiente hasta que el admin la apruebe -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCrearCuenta"
+            style="@style/Boton.Texto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/acceso_crear_cuenta" />
     </LinearLayout>
 </ScrollView>

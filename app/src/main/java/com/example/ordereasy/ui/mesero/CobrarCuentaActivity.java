@@ -144,7 +144,7 @@ public class CobrarCuentaActivity extends AppCompatActivity {
         for (Orden o : lista) {
             ItemLineaCuentaBinding linea = ItemLineaCuentaBinding.inflate(getLayoutInflater(), vista.lineas, true);
             linea.numero.setText(getString(R.string.cobrar_orden, Formato.numeroOrden(o.getNumero()))
-                    + Tiempos.sufijo(o.getTiempo()));
+                    + Tiempos.sufijo(o));
             linea.resumen.setText(o.resumenItems());
             linea.total.setText(Formato.precio(o.getTotalCentavos()));
             boolean seCobra = o.getEstado() == EstadoOrden.ENTREGADA;

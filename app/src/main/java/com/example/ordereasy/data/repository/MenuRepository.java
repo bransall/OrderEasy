@@ -2,22 +2,15 @@ package com.example.ordereasy.data.repository;
 
 import androidx.lifecycle.LiveData;
 
+import com.example.ordereasy.data.dao.ProductoDao;
 import com.example.ordereasy.data.model.Categoria;
 import com.example.ordereasy.data.model.Producto;
 import com.example.ordereasy.data.remote.ConsultaLiveData;
 import com.example.ordereasy.data.remote.MenuRemote;
-import com.example.ordereasy.util.ErrorApp;
-import com.example.ordereasy.util.ErrorNegocioException;
 import com.example.ordereasy.util.Resultado;
 import com.example.ordereasy.util.ResultadoCallback;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FieldValue;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Categorías y productos. Firestore guarda una copia en el teléfono, así que el menú
@@ -26,9 +19,15 @@ import java.util.Map;
 public class MenuRepository {
 
     private final MenuRemote remote;
+    private final ProductoDao productoDao;
 
-    public MenuRepository(MenuRemote remote) {
+    /**
+     * @param remote      lecturas en tiempo real desde Firestore (menú del cliente y del admin)
+     * @param productoDao escrituras del admin a través de la API REST
+     */
+    public MenuRepository(MenuRemote remote, ProductoDao productoDao) {
         this.remote = remote;
+        this.productoDao = productoDao;
     }
 
 
@@ -55,99 +54,25 @@ public class MenuRepository {
                 doc -> doc.exists() ? doc.toObject(Producto.class) : null, callback);
     }
 
-    // ---------- Escrituras del admin (Gestión del menú) ----------
+    // ---------- Escrituras del admin (Gestión del menú): API REST mediante el DAO ----------
 
-    /**
-     * Crea el producto y suma 1 al contador de su categoría, en una transacción.
-     * Copia el nombre de la categoría en el producto ("Platos fuertes · $6.25").
-     */
+    /** Crea el producto. La API suma 1 al contador de su categoría y copia su nombre. */
     public void crearProducto(Producto datos, ResultadoCallback<Producto> callback) {
-        DocumentReference productoRef = remote.nuevoProducto();
-        DocumentReference categoriaRef = remote.categoria(datos.getCategoriaId());
-
-        Task<Producto> tarea = remote.db().runTransaction(t -> {
-            DocumentSnapshot categoria = t.get(categoriaRef);
-            if (!categoria.exists()) {
-                throw new ErrorNegocioException(ErrorApp.DATOS_INVALIDOS, "Categoría");
-            }
-            datos.setCategoriaNombre(categoria.getString("nombre"));
-            t.set(productoRef, datos);
-            t.update(categoriaRef, "cantidadProductos", FieldValue.increment(1));
-            datos.setId(productoRef.getId());
-            return datos;
-        });
-        Tareas.entregar(tarea, callback);
+        productoDao.crear(datos, callback);
     }
 
-    /**
-     * Actualiza el producto. Si cambió de categoría, mueve el contador de una a otra.
-     * Si {@code datos.getFotoUrl()} es null, conserva la foto que tenía.
-     */
+    /** Actualiza el producto. Si {@code datos.getFotoUrl()} es null, conserva la foto que tenía. */
     public void actualizarProducto(String productoId, Producto datos, ResultadoCallback<Producto> callback) {
-        DocumentReference productoRef = remote.producto(productoId);
-        DocumentReference nuevaCategoriaRef = remote.categoria(datos.getCategoriaId());
-
-        Task<Producto> tarea = remote.db().runTransaction(t -> {
-            DocumentSnapshot actualDoc = t.get(productoRef);
-            if (!actualDoc.exists()) {
-                throw new ErrorNegocioException(ErrorApp.DATOS_DESACTUALIZADOS);
-            }
-            Producto actual = actualDoc.toObject(Producto.class);
-            DocumentSnapshot categoria = t.get(nuevaCategoriaRef);
-            if (!categoria.exists()) {
-                throw new ErrorNegocioException(ErrorApp.DATOS_INVALIDOS, "Categoría");
-            }
-
-            String fotoUrl = datos.getFotoUrl() != null ? datos.getFotoUrl() : actual.getFotoUrl();
-            Map<String, Object> campos = new HashMap<>();
-            campos.put("nombre", datos.getNombre());
-            campos.put("descripcion", datos.getDescripcion());
-            campos.put("precioCentavos", datos.getPrecioCentavos());
-            campos.put("categoriaId", datos.getCategoriaId());
-            campos.put("categoriaNombre", categoria.getString("nombre"));
-            campos.put("disponible", datos.isDisponible());
-            campos.put("fotoUrl", fotoUrl);
-            t.update(productoRef, campos);
-
-            String categoriaAnterior = actual.getCategoriaId();
-            if (!datos.getCategoriaId().equals(categoriaAnterior)) {
-                if (categoriaAnterior != null) {
-                    t.update(remote.categoria(categoriaAnterior), "cantidadProductos", FieldValue.increment(-1));
-                }
-                t.update(nuevaCategoriaRef, "cantidadProductos", FieldValue.increment(1));
-            }
-
-            datos.setId(productoId);
-            datos.setFotoUrl(fotoUrl);
-            datos.setCategoriaNombre(categoria.getString("nombre"));
-            return datos;
-        });
-        Tareas.entregar(tarea, callback);
+        productoDao.actualizar(productoId, datos, callback);
     }
 
-    /** Disponible / Agotado. Los clientes lo ven al momento en el menú. */
+    /** Disponible / Agotado. Los clientes lo ven al momento en el menú (Firestore en tiempo real). */
     public void cambiarDisponibilidad(String productoId, boolean disponible, ResultadoCallback<Void> callback) {
-        Map<String, Object> campos = new HashMap<>();
-        campos.put("disponible", disponible);
-        Tareas.entregar(remote.producto(productoId).update(campos), callback);
+        productoDao.cambiarDisponibilidad(productoId, disponible, callback);
     }
 
-    /** Borra el producto y resta 1 al contador de su categoría, en una transacción. */
+    /** Borra el producto y la API resta 1 al contador de su categoría. */
     public void eliminarProducto(String productoId, ResultadoCallback<Void> callback) {
-        DocumentReference productoRef = remote.producto(productoId);
-
-        Task<Void> tarea = remote.db().runTransaction(t -> {
-            DocumentSnapshot doc = t.get(productoRef);
-            if (!doc.exists()) {
-                return null;
-            }
-            String categoriaId = doc.getString("categoriaId");
-            t.delete(productoRef);
-            if (categoriaId != null) {
-                t.update(remote.categoria(categoriaId), "cantidadProductos", FieldValue.increment(-1));
-            }
-            return null;
-        });
-        Tareas.entregar(tarea, callback);
+        productoDao.eliminar(productoId, callback);
     }
 }

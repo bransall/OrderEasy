@@ -65,30 +65,48 @@ public class UsuariosAdminActivity extends AppCompatActivity {
         });
     }
 
-    /** Opciones del usuario. Sobre uno mismo solo se puede editar el nombre (no desactivarse). */
+    /**
+     * Opciones del usuario. Sobre uno mismo solo se puede editar el nombre (no desactivarse ni
+     * eliminarse). Una cuenta creada desde "Crear cuenta" aparece "Pendiente" y se aprueba aquí.
+     */
     private void mostrarOpciones(Usuario usuario) {
         boolean soyYo = Objects.equals(usuario.getId(), modelo.getMiUid());
+        String activar = getString(usuario.isPendiente() ? R.string.usuario_aprobar
+                : usuario.isActivo() ? R.string.usuario_desactivar : R.string.usuario_activar);
         String[] opciones = soyYo
                 ? new String[]{getString(R.string.usuario_editar)}
-                : new String[]{getString(R.string.usuario_editar),
-                getString(usuario.isActivo() ? R.string.usuario_desactivar : R.string.usuario_activar)};
+                : new String[]{getString(R.string.usuario_editar), activar, getString(R.string.usuario_eliminar)};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(usuario.getNombre())
                 .setItems(opciones, (d, i) -> {
                     if (i == 0) {
                         startActivity(FormularioUsuarioActivity.paraEditar(this, usuario));
-                    } else {
+                    } else if (i == 1) {
                         confirmarActivo(usuario);
+                    } else {
+                        confirmarEliminar(usuario);
                     }
                 })
                 .setNegativeButton(R.string.cancelar, null)
                 .show();
     }
 
+    private void confirmarEliminar(Usuario usuario) {
+        String nombre = usuario.getNombre();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.usuario_eliminar)
+                .setMessage(getString(R.string.usuario_eliminar_mensaje, nombre))
+                .setNegativeButton(R.string.cancelar, null)
+                .setPositiveButton(R.string.eliminar, (d, w) ->
+                        modelo.eliminar(usuario, getString(R.string.usuario_eliminado, nombre)))
+                .show();
+    }
+
     private void confirmarActivo(Usuario usuario) {
         String nombre = usuario.getNombre();
         if (!usuario.isActivo()) {
-            modelo.cambiarActivo(usuario, getString(R.string.usuario_activado, nombre));
+            modelo.cambiarActivo(usuario, getString(usuario.isPendiente()
+                    ? R.string.usuario_aprobado : R.string.usuario_activado, nombre));
             return;
         }
         new MaterialAlertDialogBuilder(this)

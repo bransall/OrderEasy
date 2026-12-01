@@ -58,7 +58,7 @@ class OrdenCocinaAdapter extends ListAdapter<Orden, OrdenCocinaAdapter.Fila> {
         fila.vista.mesa.setText(fila.itemView.getContext().getString(R.string.mesa_numero, o.getMesaNumero()));
         fila.vista.hora.setText(o.getHoraCreacion() == null ? "" : Formato.hora(o.getHoraCreacion().toDate()));
         fila.vista.resumen.setText(o.resumenItems());
-        Tiempos.pintarEtiqueta(fila.vista.etiquetaTiempo, o.getTiempo());
+        Tiempos.pintarEtiqueta(fila.vista.etiquetaTiempo, o);
         Estados.pintarBadge(fila.vista.badge, o.getEstado());
         long ahora = System.currentTimeMillis();
         fila.vista.tiempo.setText(ObtenerOrdenesActivas.textoTiempo(o, ahora));

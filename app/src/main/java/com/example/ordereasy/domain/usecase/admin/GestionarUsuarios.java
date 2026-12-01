@@ -16,9 +16,9 @@ import com.example.ordereasy.util.ResultadoCallback;
 import java.util.List;
 
 /**
- * Usuarios y roles + Formulario de usuario.
- * Los usuarios no se borran: se desactivan (Firebase no permite borrar cuentas ajenas desde la app).
- * Si alguien olvida su contraseña, el admin lo desactiva y le crea un usuario nuevo.
+ * Usuarios y roles + Formulario de usuario. Las escrituras van por la API REST (UsuarioDao), que usa
+ * el SDK de administrador de Firebase: puede crear y borrar cuentas sin cerrar la sesión del admin.
+ * También aprueba las cuentas que el personal creó desde "Crear cuenta" (quedan pendientes).
  */
 public class GestionarUsuarios {
 
@@ -38,8 +38,8 @@ public class GestionarUsuarios {
     }
 
     /**
-     * "Guardar usuario": valida, revisa que el nombre de usuario no exista, crea la cuenta en
-     * Firebase Auth (sin cerrar la sesión del admin) y guarda su perfil.
+     * "Guardar usuario": valida en el teléfono y la API crea la cuenta de Firebase Auth y su perfil
+     * (revisa que el nombre de usuario no exista). El admin no pierde su sesión.
      */
     public void crear(FormularioUsuario form, ResultadoCallback<Usuario> callback) {
         if (SoloAdmin.uidOAvisar(sesion, callback) == null
@@ -47,33 +47,8 @@ public class GestionarUsuarios {
                         form.nombreCompleto, form.usuario, form.password, form.rol), callback)) {
             return;
         }
-        String usuario = Credenciales.normalizarUsuario(form.usuario);
-        usuarios.existeNombreUsuario(usuario, existe -> {
-            if (!existe.esExito()) {
-                callback.alCompletar(Resultado.error(existe.getError()));
-                return;
-            }
-            if (Boolean.TRUE.equals(existe.getDato())) {
-                callback.alCompletar(Resultado.error(ErrorApp.USUARIO_DUPLICADO));
-                return;
-            }
-            auth.crearCuentaPersonal(usuario, form.password, cuenta -> {
-                if (!cuenta.esExito()) {
-                    callback.alCompletar(Resultado.error(cuenta.getError()));
-                    return;
-                }
-                String uid = cuenta.getDato();
-                Usuario nuevo = new Usuario(form.nombreCompleto.trim(), usuario, form.rol);
-                usuarios.guardar(uid, nuevo, guardado -> {
-                    if (!guardado.esExito()) {
-                        callback.alCompletar(Resultado.error(guardado.getError()));
-                        return;
-                    }
-                    nuevo.setId(uid);
-                    callback.alCompletar(Resultado.exito(nuevo));
-                });
-            });
-        });
+        usuarios.crear(form.nombreCompleto.trim(), Credenciales.normalizarUsuario(form.usuario),
+                form.password, form.rol, callback);
     }
 
     /** Editar nombre y rol. El usuario y la contraseña no se cambian desde aquí. */
@@ -98,5 +73,18 @@ public class GestionarUsuarios {
             return;
         }
         usuarios.cambiarActivo(uid, activo, callback);
+    }
+
+    /** Elimina la cuenta y el perfil del empleado (no se puede eliminar a uno mismo). */
+    public void eliminar(String uid, ResultadoCallback<Void> callback) {
+        String adminUid = SoloAdmin.uidOAvisar(sesion, callback);
+        if (adminUid == null) {
+            return;
+        }
+        if (adminUid.equals(uid)) {
+            callback.alCompletar(Resultado.error(ErrorApp.NO_PUEDE_MODIFICARSE));
+            return;
+        }
+        usuarios.eliminar(uid, callback);
     }
 }

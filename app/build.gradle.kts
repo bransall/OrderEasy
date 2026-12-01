@@ -64,6 +64,10 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.play.services.code.scanner)
 
+    // API REST propia (Node/Express en AWS EC2): DAOs con Retrofit
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+
     // Fotos de los productos
     implementation(libs.glide)
 

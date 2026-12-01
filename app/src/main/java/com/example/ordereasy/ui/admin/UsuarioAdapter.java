@@ -40,7 +40,8 @@ class UsuarioAdapter extends ListAdapter<Usuario, UsuarioAdapter.Fila> {
             public boolean areContentsTheSame(@NonNull Usuario a, @NonNull Usuario b) {
                 return Objects.equals(a.getNombre(), b.getNombre())
                         && a.getRol() == b.getRol()
-                        && a.isActivo() == b.isActivo();
+                        && a.isActivo() == b.isActivo()
+                        && a.isPendiente() == b.isPendiente();
             }
         });
         this.miUid = miUid;
@@ -67,6 +68,7 @@ class UsuarioAdapter extends ListAdapter<Usuario, UsuarioAdapter.Fila> {
         fila.vista.rol.setText(u.getRol() == null ? "" : u.getRol().getEtiqueta());
         fila.vista.rol.setBackgroundTintList(color);
         fila.vista.inactivo.setVisibility(u.isActivo() ? View.GONE : View.VISIBLE);
+        fila.vista.inactivo.setText(u.isPendiente() ? R.string.usuario_pendiente : R.string.usuario_inactivo);
         fila.vista.usuario.setText(u.getUsuario());
         fila.itemView.setAlpha(u.isActivo() ? 1f : 0.7f);
         fila.itemView.setOnClickListener(v -> alElegir.usuario(u));

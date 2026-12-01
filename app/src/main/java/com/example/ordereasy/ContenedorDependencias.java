@@ -3,6 +3,11 @@ package com.example.ordereasy;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 
+import com.example.ordereasy.data.api.ApiEasyOrder;
+import com.example.ordereasy.data.api.ClienteApi;
+import com.example.ordereasy.data.dao.MesaDaoRest;
+import com.example.ordereasy.data.dao.ProductoDaoRest;
+import com.example.ordereasy.data.dao.UsuarioDaoRest;
 import com.example.ordereasy.data.local.AppDatabase;
 import com.example.ordereasy.data.remote.AuthRemote;
 import com.example.ordereasy.data.remote.CloudinaryRemote;
@@ -48,6 +53,7 @@ import com.example.ordereasy.domain.usecase.mesero.ObtenerCuentasPorCobrar;
 import com.example.ordereasy.domain.usecase.mesero.ObtenerOrdenesListas;
 import com.example.ordereasy.domain.usecase.personal.CerrarSesion;
 import com.example.ordereasy.domain.usecase.personal.IniciarSesion;
+import com.example.ordereasy.domain.usecase.personal.RegistrarPersonal;
 import com.example.ordereasy.domain.usecase.personal.RestaurarSesion;
 import com.example.ordereasy.domain.usecase.personal.SesionDePersonal;
 import com.example.ordereasy.domain.usecase.personal.VerOrden;
@@ -86,6 +92,7 @@ public class ContenedorDependencias {
 
     // Casos de uso del personal
     private final IniciarSesion iniciarSesion;
+    private final RegistrarPersonal registrarPersonal;
     private final RestaurarSesion restaurarSesion;
     private final CerrarSesion cerrarSesion;
     private final VerOrden verOrden;
@@ -111,15 +118,18 @@ public class ContenedorDependencias {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         FirebaseAuth auth = FirebaseAuth.getInstance();
 
+        // API REST propia (AWS): los DAO de administración y registro escriben a través de ella.
+        ApiEasyOrder api = ClienteApi.crear(auth);
+
         MesaRemote mesaRemote = new MesaRemote(db);
         MenuRemote menuRemote = new MenuRemote(db);
         VisitaRemote visitaRemote = new VisitaRemote(db);
         OrdenRemote ordenRemote = new OrdenRemote(db);
 
         authRepository = new AuthRepository(new AuthRemote(context, auth));
-        usuarioRepository = new UsuarioRepository(new UsuarioRemote(db));
-        mesaRepository = new MesaRepository(mesaRemote);
-        menuRepository = new MenuRepository(menuRemote);
+        usuarioRepository = new UsuarioRepository(new UsuarioRemote(db), new UsuarioDaoRest(api));
+        mesaRepository = new MesaRepository(mesaRemote, new MesaDaoRest(api));
+        menuRepository = new MenuRepository(menuRemote, new ProductoDaoRest(api));
         visitaRepository = new VisitaRepository(visitaRemote, mesaRemote, ordenRemote);
         ordenRepository = new OrdenRepository(ordenRemote, visitaRemote, mesaRemote, menuRemote);
         carritoRepository = new CarritoRepository(AppDatabase.getInstancia(context).carritoDao(),
@@ -143,6 +153,7 @@ public class ContenedorDependencias {
 
         SesionDePersonal sesionDePersonal = new SesionDePersonal(authRepository, sesionPersonal);
         iniciarSesion = new IniciarSesion(authRepository, usuarioRepository, sesionPersonal);
+        registrarPersonal = new RegistrarPersonal(usuarioRepository);
         restaurarSesion = new RestaurarSesion(authRepository, usuarioRepository, sesionPersonal);
         cerrarSesion = new CerrarSesion(authRepository, sesionPersonal);
         verOrden = new VerOrden(ordenRepository);
@@ -190,6 +201,7 @@ public class ContenedorDependencias {
     public PedirCuenta getPedirCuenta() { return pedirCuenta; }
 
     public IniciarSesion getIniciarSesion() { return iniciarSesion; }
+    public RegistrarPersonal getRegistrarPersonal() { return registrarPersonal; }
     public RestaurarSesion getRestaurarSesion() { return restaurarSesion; }
     public CerrarSesion getCerrarSesion() { return cerrarSesion; }
     public VerOrden getVerOrden() { return verOrden; }

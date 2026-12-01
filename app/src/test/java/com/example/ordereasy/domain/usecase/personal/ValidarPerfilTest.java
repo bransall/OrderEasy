@@ -36,6 +36,13 @@ public class ValidarPerfilTest {
     }
 
     @Test
+    public void cuentaRegistradaSinAprobarAvisaQueEstaPendiente() {
+        Resultado<Usuario> pendiente = perfil(Rol.MESERO, false);
+        pendiente.getDato().setPendiente(true);
+        assertEquals(ErrorApp.CUENTA_PENDIENTE, IniciarSesion.validarPerfil(pendiente, Rol.MESERO));
+    }
+
+    @Test
     public void rechazaCuentaSinPerfil() {
         assertEquals(ErrorApp.PERFIL_NO_ENCONTRADO,
                 IniciarSesion.validarPerfil(Resultado.exito(null), Rol.COCINA));

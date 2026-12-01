@@ -48,6 +48,10 @@
             android:name=".ui.personal.AccesoPersonalActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.personal.RegistroPersonalActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Cocina -->
         <activity android:name=".ui.cocina.OrdenesCocinaActivity" android:exported="false" />

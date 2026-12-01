@@ -56,4 +56,9 @@ public class UsuariosAdminViewModel extends ViewModel {
         gestionar.cambiarActivo(usuario.getId(), !usuario.isActivo(), r ->
                 mensaje.setValue(new Evento<>(r.esExito() ? textoExito : r.getMensaje())));
     }
+
+    public void eliminar(Usuario usuario, String textoExito) {
+        gestionar.eliminar(usuario.getId(), r ->
+                mensaje.setValue(new Evento<>(r.esExito() ? textoExito : r.getMensaje())));
+    }
 }

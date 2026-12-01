@@ -1,5 +1,6 @@
 package com.example.ordereasy.ui.personal;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
@@ -51,6 +52,9 @@ public class AccesoPersonalActivity extends AppCompatActivity {
                 .setMessage(R.string.acceso_olvide_mensaje)
                 .setPositiveButton(R.string.aceptar, null)
                 .show());
+
+        vista.btnCrearCuenta.setOnClickListener(v ->
+                startActivity(new Intent(this, RegistroPersonalActivity.class)));
 
         modelo.getModulo().observe(this, this::pintarChips);
         modelo.getCargando().observe(this, cargando -> {

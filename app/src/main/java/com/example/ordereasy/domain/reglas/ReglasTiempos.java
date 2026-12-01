@@ -2,6 +2,7 @@ package com.example.ordereasy.domain.reglas;
 
 import com.example.ordereasy.data.enums.Tiempo;
 import com.example.ordereasy.data.model.ItemOrden;
+import com.example.ordereasy.data.model.Orden;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -112,13 +113,66 @@ public final class ReglasTiempos {
         return resultado;
     }
 
-    /** Los tiempos en que saldrá el pedido (para avisar al cliente antes de confirmar). */
-    public static Set<Tiempo> tiemposDelPedido(Collection<Grupo> gruposDelPedido, boolean bebidasConLaComida) {
-        Set<Tiempo> tiempos = EnumSet.noneOf(Tiempo.class);
+    /**
+     * Qué lleva cada tiempo del pedido, en orden de servicio (para avisar al cliente antes de
+     * confirmar: "Entradas y bebidas → Plato fuerte → Postre").
+     */
+    public static Map<Tiempo, Set<Grupo>> gruposPorTiempo(Collection<Grupo> gruposDelPedido,
+                                                         boolean bebidasConLaComida) {
+        Map<Tiempo, Set<Grupo>> resultado = new EnumMap<>(Tiempo.class);
         for (Grupo g : gruposDelPedido) {
-            tiempos.add(tiempoDe(g, bebidasConLaComida, gruposDelPedido));
+            resultado.computeIfAbsent(tiempoDe(g, bebidasConLaComida, gruposDelPedido),
+                    t -> EnumSet.noneOf(Grupo.class)).add(g);
         }
-        return tiempos;
+        return resultado;
+    }
+
+    /**
+     * Nombre de una orden según lo que lleva: "Entradas y bebidas", "Plato fuerte",
+     * "Plato fuerte y bebidas", "Postre", "Bebidas"... Así cocina, mesero y cliente saben qué
+     * contiene sin abrirla.
+     */
+    public static String etiqueta(Collection<Grupo> grupos) {
+        Set<Grupo> g = conjunto(grupos);
+        List<String> partes = new ArrayList<>();
+        if (g.contains(Grupo.ENTRADA)) {
+            partes.add("Entradas");
+        }
+        if (g.contains(Grupo.FUERTE)) {
+            partes.add("Plato fuerte");
+        }
+        if (g.contains(Grupo.POSTRE)) {
+            partes.add("Postre");
+        }
+        if (g.contains(Grupo.BEBIDA)) {
+            partes.add(partes.isEmpty() ? "Bebidas" : "bebidas");
+        }
+        if (partes.isEmpty()) {
+            return "";
+        }
+        if (partes.size() == 1) {
+            return partes.get(0);
+        }
+        String ultima = partes.remove(partes.size() - 1);
+        return String.join(", ", partes) + " y " + ultima.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Etiqueta de una orden ya creada, según sus productos. Null si la orden es anterior a la
+     * división por tiempos (no tiene tiempo).
+     */
+    public static String etiquetaDe(Orden orden) {
+        if (orden == null || orden.getTiempo() == null) {
+            return null;
+        }
+        List<Grupo> grupos = new ArrayList<>();
+        if (orden.getItems() != null) {
+            for (ItemOrden item : orden.getItems()) {
+                grupos.add(grupoDe(item.getCategoriaId(), item.getCategoriaNombre()));
+            }
+        }
+        String texto = etiqueta(grupos);
+        return texto.isEmpty() ? orden.getTiempo().getEtiqueta() : texto;
     }
 
     private static Set<Grupo> conjunto(Collection<Grupo> grupos) {

@@ -10,7 +10,7 @@ import java.util.Date;
 public class PeriodoTest {
 
     private static long momento(int anio, int mes, int dia, int hora, int minuto) {
-        Calendar c = Calendar.getInstance();
+        Calendar c = Zona.calendario();
         c.clear();
         c.set(anio, mes - 1, dia, hora, minuto, 0);
         return c.getTimeInMillis();

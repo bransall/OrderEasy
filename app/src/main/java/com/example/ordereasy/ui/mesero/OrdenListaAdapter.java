@@ -52,7 +52,7 @@ class OrdenListaAdapter extends ListAdapter<Orden, OrdenListaAdapter.Fila> {
         fila.vista.mesa.setText(fila.itemView.getContext().getString(R.string.mesa_numero, o.getMesaNumero()));
         fila.vista.espera.setText(ObtenerOrdenesListas.textoEspera(o, System.currentTimeMillis()));
         fila.vista.resumen.setText(o.resumenItems());
-        Tiempos.pintarEtiqueta(fila.vista.etiquetaTiempo, o.getTiempo());
+        Tiempos.pintarEtiqueta(fila.vista.etiquetaTiempo, o);
         fila.itemView.setOnClickListener(v -> alElegir.orden(o));
     }
 

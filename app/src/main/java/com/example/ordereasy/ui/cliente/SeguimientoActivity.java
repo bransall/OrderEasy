@@ -241,7 +241,7 @@ public class SeguimientoActivity extends AppCompatActivity {
         for (Orden o : ultimaLista) {
             TextView chip = (TextView) getLayoutInflater().inflate(R.layout.item_chip_orden, vista.chipsOrdenes, false);
             chip.setText(Formato.numeroOrden(o.getNumero())
-                    + (o.getTiempo() == null ? "" : " · " + o.getTiempo().getEtiquetaCorta()));
+                    + Tiempos.sufijo(o));
             boolean elegido = mostrada != null && o.getId().equals(mostrada.getId());
             if (elegido) {
                 chip.setBackgroundResource(R.drawable.bg_chip_seleccionado);
@@ -269,7 +269,7 @@ public class SeguimientoActivity extends AppCompatActivity {
         vista.textoSinOrdenes.setVisibility(View.GONE);
         vista.detalleOrden.setVisibility(View.VISIBLE);
         vista.subtitulo.setText(getString(R.string.seguimiento_subtitulo, mesa, Formato.numeroOrden(orden.getNumero()))
-                + Tiempos.sufijo(orden.getTiempo()));
+                + Tiempos.sufijo(orden));
         vista.textoCancelada.setVisibility(orden.getEstado() == EstadoOrden.CANCELADA ? View.VISIBLE : View.GONE);
         vista.resumen.setText(orden.resumenItems());
         vista.total.setText(getString(R.string.seguimiento_total, Formato.precio(orden.getTotalCentavos())));

@@ -84,7 +84,33 @@ public class ReglasTiemposTest {
         assertTrue(ReglasTiempos.hayQuePreguntarPorBebidas(Arrays.asList(Grupo.BEBIDA, Grupo.FUERTE)));
         assertFalse(ReglasTiempos.hayQuePreguntarPorBebidas(Arrays.asList(Grupo.BEBIDA, Grupo.BEBIDA)));
         assertFalse(ReglasTiempos.hayQuePreguntarPorBebidas(Arrays.asList(Grupo.ENTRADA, Grupo.FUERTE)));
-        assertEquals(2, ReglasTiempos.tiemposDelPedido(Arrays.asList(Grupo.BEBIDA, Grupo.FUERTE), false).size());
-        assertEquals(1, ReglasTiempos.tiemposDelPedido(Arrays.asList(Grupo.BEBIDA, Grupo.FUERTE), true).size());
+        assertEquals(2, ReglasTiempos.gruposPorTiempo(Arrays.asList(Grupo.BEBIDA, Grupo.FUERTE), false).size());
+        assertEquals(1, ReglasTiempos.gruposPorTiempo(Arrays.asList(Grupo.BEBIDA, Grupo.FUERTE), true).size());
+    }
+
+    @Test
+    public void laEtiquetaDiceLoQueLlevaCadaOrden() {
+        assertEquals("Entradas y bebidas", ReglasTiempos.etiqueta(Arrays.asList(Grupo.BEBIDA, Grupo.ENTRADA)));
+        assertEquals("Entradas", ReglasTiempos.etiqueta(Collections.singletonList(Grupo.ENTRADA)));
+        assertEquals("Bebidas", ReglasTiempos.etiqueta(Collections.singletonList(Grupo.BEBIDA)));
+        assertEquals("Plato fuerte", ReglasTiempos.etiqueta(Collections.singletonList(Grupo.FUERTE)));
+        assertEquals("Plato fuerte y bebidas", ReglasTiempos.etiqueta(Arrays.asList(Grupo.FUERTE, Grupo.BEBIDA)));
+        assertEquals("Postre", ReglasTiempos.etiqueta(Collections.singletonList(Grupo.POSTRE)));
+    }
+
+    @Test
+    public void pedidoCompletoSeAnunciaConSuContenido() {
+        // Entradas, bebidas (antes), plato fuerte y postre → 3 órdenes con estos nombres.
+        List<String> etiquetas = new ArrayList<>();
+        for (List<ItemOrden> items : ReglasTiempos.dividir(
+                Arrays.asList(PUPUSAS, HORCHATA, CASAMIENTO, QUESADILLA), false).values()) {
+            com.example.ordereasy.data.model.Orden orden = new com.example.ordereasy.data.model.Orden();
+            orden.setTiempo(Tiempo.PRIMERO);
+            orden.setItems(items);
+            etiquetas.add(ReglasTiempos.etiquetaDe(orden));
+        }
+        assertEquals(Arrays.asList("Entradas y bebidas", "Plato fuerte", "Postre"), etiquetas);
+        // Una orden de antes de la división por tiempos no lleva etiqueta.
+        assertEquals(null, ReglasTiempos.etiquetaDe(new com.example.ordereasy.data.model.Orden()));
     }
 }

@@ -86,7 +86,7 @@ public class DetalleEntregaActivity extends AppCompatActivity {
     }
 
     private void mostrar(Orden orden) {
-        vista.mesa.setText(getString(R.string.mesa_numero, orden.getMesaNumero()) + Tiempos.sufijo(orden.getTiempo()));
+        vista.mesa.setText(getString(R.string.mesa_numero, orden.getMesaNumero()) + Tiempos.sufijo(orden));
         vista.productos.removeAllViews();
         List<ItemOrden> items = orden.getItems();
         totalProductos = items == null ? 0 : items.size();

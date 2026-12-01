@@ -11,7 +11,6 @@ import com.example.ordereasy.domain.reglas.ValidacionAdmin;
 import com.example.ordereasy.domain.usecase.personal.SesionDePersonal;
 import com.example.ordereasy.util.ContenidoQr;
 import com.example.ordereasy.util.ErrorApp;
-import com.example.ordereasy.util.GeneradorCodigo;
 import com.example.ordereasy.util.Resultado;
 import com.example.ordereasy.util.ResultadoCallback;
 
@@ -58,9 +57,8 @@ public class GestionarMesas {
                 || !SoloAdmin.validar(() -> ValidacionAdmin.validarNumeroMesa(numero), callback)) {
             return;
         }
-        String codigo = GeneradorCodigo.generar();
-        mesas.crear(numero, codigo, r -> callback.alCompletar(r.esExito()
-                ? Resultado.exito(ContenidoQr.generar(numero, codigo))
+        mesas.crear(numero, r -> callback.alCompletar(r.esExito()
+                ? Resultado.exito(ContenidoQr.generar(numero, r.getDato()))
                 : Resultado.error(r.getError(), r.getDetalle())));
     }
 
@@ -85,10 +83,9 @@ public class GestionarMesas {
         if (SoloAdmin.uidOAvisar(sesion, callback) == null) {
             return;
         }
-        String codigo = GeneradorCodigo.generar();
-        mesas.cambiarCodigo(numero, codigo, r -> callback.alCompletar(r.esExito()
-                ? Resultado.exito(ContenidoQr.generar(numero, codigo))
-                : Resultado.error(r.getError())));
+        mesas.regenerarCodigo(numero, r -> callback.alCompletar(r.esExito()
+                ? Resultado.exito(ContenidoQr.generar(numero, r.getDato()))
+                : Resultado.error(r.getError(), r.getDetalle())));
     }
 
     /**

@@ -35,7 +35,7 @@ public enum Periodo {
 
     /** Las 5:00 a.m. del día de operación al que pertenece el momento indicado. */
     public static Calendar inicioDeJornada(long millis) {
-        Calendar c = Calendar.getInstance();
+        Calendar c = Zona.calendario();
         c.setTimeInMillis(millis);
         if (c.get(Calendar.HOUR_OF_DAY) < Constantes.HORA_INICIO_JORNADA) {
             c.add(Calendar.DAY_OF_YEAR, -1); // madrugada: todavía es la jornada de ayer

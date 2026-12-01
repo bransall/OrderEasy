@@ -42,6 +42,8 @@ public enum ErrorApp {
     SESION_EXPIRADA("Tu sesión terminó. Inicia sesión de nuevo"),
     USUARIO_DUPLICADO("Ese nombre de usuario ya existe"),
     SIN_PERMISO("No tienes permiso para esta acción"),
+    CUENTA_PENDIENTE("Tu cuenta está pendiente de aprobación. El administrador debe activarla"),
+    DEMASIADOS_INTENTOS("Demasiados intentos. Espera unos minutos e intenta de nuevo"),
     NO_PUEDE_MODIFICARSE("No puedes quitarte el rol de administrador ni desactivar tu propio usuario"),
 
     // Administración

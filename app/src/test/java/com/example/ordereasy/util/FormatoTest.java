@@ -7,13 +7,14 @@ import org.junit.Test;
 
 import java.util.Calendar;
 import java.util.Date;
+import java.util.TimeZone;
 
 public class FormatoTest {
 
     private static final long MINUTO = 60_000L;
 
     private static Date fecha(int anio, int mes, int dia, int hora, int minuto) {
-        Calendar c = Calendar.getInstance();
+        Calendar c = Zona.calendario();
         c.clear();
         c.set(anio, mes - 1, dia, hora, minuto, 0);
         return c.getTime();
@@ -64,6 +65,23 @@ public class FormatoTest {
         assertEquals("12:40 pm", Formato.hora(fecha(2026, 10, 26, 12, 40)));
         assertEquals("11:05 am", Formato.hora(fecha(2026, 10, 26, 11, 5)));
         assertEquals("12:00 am", Formato.hora(fecha(2026, 10, 26, 0, 0)));
+    }
+
+    @Test
+    public void laHoraEsLaDelRestauranteAunqueElTelefonoTengaOtraZona() {
+        // 11 de noviembre de 2026, 05:59 en UTC = 10 de noviembre, 11:59 pm en El Salvador.
+        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(2026, Calendar.NOVEMBER, 11, 5, 59, 0);
+        TimeZone delTelefono = TimeZone.getDefault();
+        try {
+            for (String zona : new String[]{"UTC", "America/Los_Angeles", "Asia/Tokyo"}) {
+                TimeZone.setDefault(TimeZone.getTimeZone(zona));
+                assertEquals("11:59 pm", Formato.hora(utc.getTime()));
+            }
+        } finally {
+            TimeZone.setDefault(delTelefono);
+        }
         assertEquals("7:40 pm", Formato.hora(fecha(2026, 10, 26, 19, 40)));
     }
 

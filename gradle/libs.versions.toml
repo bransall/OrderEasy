@@ -15,6 +15,7 @@ zxing = "3.5.3"
 glide = "4.16.0"
 codeScanner = "16.1.0"
 splashscreen = "1.0.1"
+retrofit = "2.11.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -43,6 +44,9 @@ play-services-code-scanner = { group = "com.google.android.gms", name = "play-se
 
 # Pantalla de apertura con el logo (igual en todas las versiones de Android)
 core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
+# Retrofit (cliente de la API REST de EasyOrder desplegada en AWS)
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

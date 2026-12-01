@@ -121,7 +121,7 @@ public class DetalleCocinaActivity extends AppCompatActivity {
         actual = orden;
         String hora = orden.getHoraCreacion() == null ? "" : Formato.hora(orden.getHoraCreacion().toDate());
         vista.subtitulo.setText(getString(R.string.detalle_orden_subtitulo, orden.getMesaNumero(),
-                Formato.numeroOrden(orden.getNumero()), hora) + Tiempos.sufijo(orden.getTiempo()));
+                Formato.numeroOrden(orden.getNumero()), hora) + Tiempos.sufijo(orden));
 
         vista.productos.removeAllViews();
         if (orden.getItems() != null) {

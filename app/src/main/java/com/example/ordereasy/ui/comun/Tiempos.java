@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat;
 import com.example.ordereasy.R;
 import com.example.ordereasy.data.enums.Tiempo;
 import com.example.ordereasy.data.model.ItemOrden;
+import com.example.ordereasy.data.model.Orden;
+import com.example.ordereasy.domain.reglas.ReglasTiempos;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -37,22 +39,27 @@ public final class Tiempos {
         }
     }
 
-    /** Pinta la etiqueta "1er tiempo" / "Plato fuerte" / "Postre" (fondo bg_badge_pill). Sin tiempo, la oculta. */
-    public static void pintarEtiqueta(TextView etiqueta, Tiempo tiempo) {
-        if (tiempo == null) {
+    /**
+     * Pinta la etiqueta con lo que lleva la orden ("Entradas y bebidas", "Plato fuerte", "Postre"),
+     * con el color de su tiempo (fondo bg_badge_pill). Una orden sin tiempo la oculta.
+     */
+    public static void pintarEtiqueta(TextView etiqueta, Orden orden) {
+        String texto = ReglasTiempos.etiquetaDe(orden);
+        if (texto == null) {
             etiqueta.setVisibility(View.GONE);
             return;
         }
         etiqueta.setVisibility(View.VISIBLE);
-        etiqueta.setText(tiempo.getEtiquetaCorta());
+        etiqueta.setText(texto);
         etiqueta.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(etiqueta.getContext(), color(tiempo))));
+                ContextCompat.getColor(etiqueta.getContext(), color(orden.getTiempo()))));
         etiqueta.setTextColor(ContextCompat.getColor(etiqueta.getContext(), R.color.white));
     }
 
-    /** " · Primer tiempo" para agregar a un subtítulo (vacío si la orden no tiene tiempo). */
-    public static String sufijo(Tiempo tiempo) {
-        return tiempo == null ? "" : " · " + tiempo.getEtiqueta();
+    /** " · Entradas y bebidas" para agregar a un subtítulo (vacío si la orden no tiene tiempo). */
+    public static String sufijo(Orden orden) {
+        String texto = ReglasTiempos.etiquetaDe(orden);
+        return texto == null ? "" : " · " + texto;
     }
 
     /**

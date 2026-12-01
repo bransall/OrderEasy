@@ -13,6 +13,12 @@ public final class Constantes {
      */
     public static final int HORA_INICIO_JORNADA = 5;
 
+    /**
+     * Zona horaria del restaurante (El Salvador, UTC−6 todo el año). Las horas y los periodos se
+     * calculan con ella aunque el teléfono tenga otra zona. Ver {@link Zona}.
+     */
+    public static final String ZONA_HORARIA = "America/El_Salvador";
+
     // Colecciones de Firestore
     public static final String COL_USUARIOS = "usuarios";
     public static final String COL_MESAS = "mesas";
@@ -37,6 +43,12 @@ public final class Constantes {
 
     /** Una visita sin pedidos se considera abandonada después de estos minutos. */
     public static final int MINUTOS_VISITA_ABANDONADA = 15;
+
+    /**
+     * API REST propia de EasyOrder (Node/Express) desplegada en AWS EC2, con HTTPS de Let's Encrypt.
+     * La administración (productos, mesas, usuarios) y el registro del personal pasan por aquí.
+     */
+    public static final String API_URL_BASE = "https://54-80-75-251.sslip.io/api/v1/";
 
     /** Cloudinary: cuenta y "upload preset" sin firma para subir las fotos de los productos. */
     public static final String CLOUDINARY_CUENTA = "itr47zfh";

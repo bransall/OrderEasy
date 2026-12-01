@@ -67,7 +67,7 @@ public final class Formato {
         if (fecha == null) {
             return "";
         }
-        Calendar c = Calendar.getInstance();
+        Calendar c = Zona.calendario();
         c.setTime(fecha);
         int h = c.get(Calendar.HOUR);
         if (h == 0) {
@@ -97,7 +97,7 @@ public final class Formato {
         } else if (mismoDia(f, ayer)) {
             dia = "Ayer";
         } else {
-            Calendar calendario = Calendar.getInstance();
+            Calendar calendario = Zona.calendario();
             calendario.setTime(fecha);
             dia = String.format(Locale.US, "%d/%d", calendario.get(Calendar.DAY_OF_MONTH),
                     calendario.get(Calendar.MONTH) + 1);
